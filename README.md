@@ -23,6 +23,8 @@ After starting `azelia simulate`, set a city-level observer in the onboarding sh
 
 ## Verified Hardware Wiring
 
+![Wiring diagram between GY-GPS6MV2 NEO-6M and Arduino Mega 2560](docs/img/wiring-mega-neo6m.svg)
+
 See [docs/HARDWARE.md](docs/HARDWARE.md) for full details.
 
 | GPS Pin | Mega 2560 (Measured) | Note |
@@ -31,6 +33,11 @@ See [docs/HARDWARE.md](docs/HARDWARE.md) for full details.
 | `GND` | `GND` | Common ground |
 | `TX` | `Pin 19 (RX1)` | **Note**: Clone silkscreen TX1/RX1 labels are swapped; pin 19 is measured RX1 |
 | `RX` | Not connected | Receive-only (5 V Mega TX would require a level shifter) |
+
+## Validation
+
+- **Orbital & Sky Dome verification** ([docs/TESTING.md](docs/TESTING.md#manual-acceptance-record--v020-2026-12-17)): Independent comparison of `azelia simulate` against an independent receiver app (GPSTest) at the same minute matched all 10 received GPS PRNs within ~1–2° elevation and ~0–1° azimuth (e.g., `G14`: Azelia `16.0° / 68.0°` vs receiver `15° / 68°`); satellites below ~10° elevation were not received indoors.
+- **Reference propagation test** ([tests/test_orbit.py](tests/test_orbit.py)): Verified against Skyfield's published Bluffton ISS example (`<= 0.02°` az/el, `<= 1 km` slant range).
 
 ## Quick Start (Windows PowerShell)
 

@@ -21,19 +21,42 @@ export function SettingsQuiet({
   onAccentChange: (a: string) => void;
   onTogglePrivacy: (p: boolean) => void;
 }) {
-  const [lat, setLat] = useState(String(o.observer?.lat ?? "51.4779"));
-  const [lon, setLon] = useState(String(o.observer?.lon ?? "-0.0015"));
-  const [height, setHeight] = useState(String(o.observer?.height ?? "90"));
+  const [lat, setLat] = useState(o.observer?.lat != null ? String(o.observer.lat) : "");
+  const [lon, setLon] = useState(o.observer?.lon != null ? String(o.observer.lon) : "");
+  const [height, setHeight] = useState(o.observer?.height != null ? String(o.observer.height) : "");
   const [note, setNote] = useState("");
 
   async function save(clear = false) {
     setNote("");
-    const body = clear ? null : { lat: Number(lat), lon: Number(lon), height: Number(height) };
+    let body: { lat: number; lon: number; height: number } | null = null;
+    if (!clear) {
+      const latVal = Number(lat);
+      const lonVal = Number(lon);
+      const heightVal = height.trim() === "" ? 0 : Number(height);
+      if (!lat.trim() || !Number.isFinite(latVal) || latVal < -90 || latVal > 90) {
+        setNote("Latitude must be between -90 and 90.");
+        return;
+      }
+      if (!lon.trim() || !Number.isFinite(lonVal) || lonVal < -180 || lonVal > 180) {
+        setNote("Longitude must be between -180 and 180.");
+        return;
+      }
+      if (!Number.isFinite(heightVal) || heightVal < -1000 || heightVal > 100000) {
+        setNote("Height must be between -1000 and 100000 m.");
+        return;
+      }
+      body = { lat: latVal, lon: lonVal, height: heightVal };
+    }
     const r = await fetch("/api/observer", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
     });
+    if (r.ok && clear) {
+      setLat("");
+      setLon("");
+      setHeight("");
+    }
     setNote(
       r.ok
         ? clear
@@ -122,15 +145,30 @@ export function SettingsQuiet({
           <div className="q-observer-form">
             <label>
               <span>Latitude</span>
-              <input className="tnum" value={lat} onChange={(e) => setLat(e.target.value)} />
+              <input
+                className="tnum"
+                placeholder="e.g. 39.93"
+                value={lat}
+                onChange={(e) => setLat(e.target.value)}
+              />
             </label>
             <label>
               <span>Longitude</span>
-              <input className="tnum" value={lon} onChange={(e) => setLon(e.target.value)} />
+              <input
+                className="tnum"
+                placeholder="e.g. 32.86"
+                value={lon}
+                onChange={(e) => setLon(e.target.value)}
+              />
             </label>
             <label>
               <span>Height (m)</span>
-              <input className="tnum" value={height} onChange={(e) => setHeight(e.target.value)} />
+              <input
+                className="tnum"
+                placeholder="e.g. 850 (optional)"
+                value={height}
+                onChange={(e) => setHeight(e.target.value)}
+              />
             </label>
             <div className="q-form-actions">
               <button type="button" className="q-btn q-btn-primary" onClick={() => save(false)}>
