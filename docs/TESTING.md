@@ -41,3 +41,8 @@ See [ORBITAL.md](ORBITAL.md) for the repeatable visual test and its limitations.
 - [ ] Compare separate stationary open-sky and window sessions. Check mask orientation against physical obstructions and keep acquisition transients separate.
 - [ ] Repeat cold and warm TTFF trials and compare the recording summary with timestamps. Check replay scrubber after a long recording.
 - [ ] Verify orbit overlays, lighting-independent rise and set times, drag, zoom, hidden-page CPU and reduced motion on Windows.
+
+### Manual Acceptance Record — v0.2.0 (2026-12-17)
+- **Method:** Independent comparison of `azelia simulate` (Skyfield + live CelesTrak GP elements, city-level observer in Ankara) against an independent phone receiver app (GPSTest) at the same minute.
+- **Result:** All 10 GPS PRNs received by the phone matched Azelia's Sky Dome predictions within ~1–2° elevation and ~0–1° azimuth (e.g., `G14`: Azelia `16.0° / 68.0°` vs phone `15° / 68°`).
+- **Low-elevation note:** Additional low-elevation GPS satellites predicted by Azelia (`G10`, `G23`, `G30`, `G11`, all `< ~10°` elevation) were not received indoors, matching expected horizon/building obstruction.
