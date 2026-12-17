@@ -98,3 +98,39 @@ def test_corrupted_and_scan_lines_counted_without_crash() -> None:
     assert snap.stats.checksum_errors == 1
     assert snap.stats.garbled_lines == 1
     assert len(snap.recent_device) == 2
+
+
+def test_real_indoor_prn04_no_azel_is_kept_as_visible() -> None:
+    sm = GnssStateMachine()
+    sm.set_connection_state(ConnectionState.CONNECTED_NO_DATA, port="COM8", now_mono=1.0)
+
+    lines = (FIXTURES / "real_indoor_prn04_no_azel.nmea").read_text(encoding="utf-8").splitlines()
+    for idx, raw in enumerate(lines):
+        sm.process_line(classify_line(raw), host_mono=2.0 + idx)
+
+    snap = sm.snapshot(now_mono=3.0)
+    assert snap.connection_state == ConnectionState.NMEA_OK_NO_FIX
+    assert snap.fix.sats_visible == 1
+    assert snap.fix.sats_used == 0
+    assert len(snap.satellites) == 1
+    sat = snap.satellites[0]
+    assert sat.prn == 4
+    assert sat.elevation is None
+    assert sat.azimuth is None
+    assert sat.snr == 11.0
+    assert sat.used is False
+
+
+def test_satellite_with_azel_and_empty_snr_is_kept() -> None:
+    sm = GnssStateMachine()
+    sm.process_line(classify_line(_nmea("GPGSV,1,1,01,04,45,120,")), host_mono=1.0)
+
+    snap = sm.snapshot(now_mono=1.0)
+    assert snap.fix.sats_visible == 1
+    assert len(snap.satellites) == 1
+    sat = snap.satellites[0]
+    assert sat.prn == 4
+    assert sat.elevation == 45.0
+    assert sat.azimuth == 120.0
+    assert sat.snr is None
+

@@ -161,10 +161,13 @@ export function SkyDome({ satellites, sourceBadge }: Props) {
 
       {unpositioned.length > 0 && (
         <div style={{ width: "100%", fontSize: "11px", color: "var(--muted)" }}>
-          <strong>No Az/El (not plotted):</strong>{" "}
+          <strong>Tracked without position:</strong>{" "}
           <span className="mono">
             {unpositioned
-              .map((s) => `PRN ${s.prn}${s.snr !== null ? ` (${s.snr} dBHz)` : ""}`)
+              .map(
+                (s) =>
+                  `PRN ${String(s.prn).padStart(2, "0")}${s.snr !== null ? ` (${s.snr} dBHz)` : ""}`,
+              )
               .join(", ")}
           </span>
         </div>

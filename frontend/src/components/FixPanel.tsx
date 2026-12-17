@@ -1,7 +1,8 @@
-import type { DataSourceBadge, FixInfo } from "../types";
+import type { DataSourceBadge, FixInfo, SatelliteInfo } from "../types";
 
 interface Props {
   fix: FixInfo;
+  satellites: SatelliteInfo[];
   privacyMode: boolean;
   sourceBadge: DataSourceBadge;
 }
@@ -25,7 +26,9 @@ function fmtDop(val: number | null): string {
   return val === null ? "n/a" : val.toFixed(2);
 }
 
-export function FixPanel({ fix, privacyMode, sourceBadge }: Props) {
+export function FixPanel({ fix, satellites, privacyMode, sourceBadge }: Props) {
+  const satsUsed = satellites.filter((s) => s.used).length;
+  const satsVisible = satellites.length;
   // Compute scatter plot points normalized to bounding box
   const pts = fix.scatter_points;
   let scatterSvg: { x: number; y: number }[] = [];
@@ -60,7 +63,7 @@ export function FixPanel({ fix, privacyMode, sourceBadge }: Props) {
         <div className="kv-item">
           <span className="kv-label">Satellites (Used / Vis)</span>
           <span className="kv-value">
-            {fix.sats_used} / {fix.sats_visible}
+            {satsUsed} / {satsVisible}
           </span>
         </div>
         <div className="kv-item">

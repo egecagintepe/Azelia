@@ -178,6 +178,7 @@ export function App() {
         <div className="col-stack">
           <FixPanel
             fix={snapshot.fix}
+            satellites={snapshot.satellites}
             privacyMode={snapshot.privacy_mode}
             sourceBadge={snapshot.source_badge}
           />

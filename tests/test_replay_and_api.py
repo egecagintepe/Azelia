@@ -81,3 +81,26 @@ def test_api_endpoints_and_privacy_export(tmp_path: Path) -> None:
         csv_res = client.get("/api/export/csv")
         assert csv_res.status_code == 200
         assert "prn,constellation" in csv_res.text
+
+
+def test_api_payload_keeps_prn04_without_azel(tmp_path: Path) -> None:
+    runtime = SkynetRuntime(recordings_dir=tmp_path)
+    app = create_app(runtime=runtime, frontend_dist=tmp_path / "no_dist")
+
+    lines = (FIXTURES / "real_indoor_prn04_no_azel.nmea").read_text(encoding="utf-8").splitlines()
+    for idx, raw in enumerate(lines):
+        runtime._on_line(classify_line(raw), datetime.now(UTC), 1.0 + idx)
+
+    with TestClient(app) as client:
+        res = client.get("/api/state")
+        assert res.status_code == 200
+        data = res.json()
+        assert data["fix"]["sats_visible"] == 1
+        assert data["fix"]["sats_used"] == 0
+        assert len(data["satellites"]) == 1
+        sat = data["satellites"][0]
+        assert sat["prn"] == 4
+        assert sat["elevation"] is None
+        assert sat["azimuth"] is None
+        assert sat["snr"] == 11.0
+

@@ -22,6 +22,7 @@ frontend/.vite/
 # Privacy & Recordings (NEVER commit real location data)
 recordings/
 *.nmea
+!tests/fixtures/*.nmea
 *.sqlite
 *.sqlite3
 *.db
