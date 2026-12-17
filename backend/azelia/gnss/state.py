@@ -89,7 +89,7 @@ class GnssStateMachine:
     def _reset_fields(self, source_badge: DataSourceBadge) -> None:
         self.source_badge = source_badge
         self.connection_state = ConnectionState.DISCONNECTED
-        self.privacy_mode = False
+        self.privacy_mode = True
         self.port: str | None = None
         self.gps_baud: int | None = None
 
@@ -127,6 +127,8 @@ class GnssStateMachine:
         # Satellite tracking: GSV multi-part assembly + GSA used PRNs
         self._gsv_pending: dict[str, dict[int, list[SatelliteInfo]]] = {}
         self._gsv_expected_total: dict[str, int] = {}
+        self.gsv_epoch = 0
+        self.gga_position: tuple[float, float, float] | None = None
         self._satellites_by_talker: dict[str, dict[int, SatelliteInfo]] = {}
         self._used_prns: set[int] = set()
         self._snr_history: deque[SnrSample] = deque(maxlen=self._max_snr_history)
@@ -156,6 +158,11 @@ class GnssStateMachine:
             self._stable_fix_count = 0
         elif state in (ConnectionState.DISCONNECTED, ConnectionState.PORT_NOT_FOUND):
             self._stable_fix_count = 0
+            self._fix_type = "NO FIX"
+            self._latitude = self._longitude = self._altitude_m = None
+            self._satellites_by_talker.clear()
+            self._gsv_pending.clear()
+            self._used_prns.clear()
 
     def reset_for_source_switch(self, badge: DataSourceBadge) -> None:
         """Reset all telemetry when switching between live, replay, or simulator."""
@@ -175,6 +182,8 @@ class GnssStateMachine:
         """Process a single framed line and update the GNSS state machine."""
         now_utc = datetime.now(UTC) if host_utc is None else host_utc
         now_mono = time.monotonic() if host_mono is None else host_mono
+        if (framed.sentence_type or "").endswith("GGA"):
+            self.gga_position = None
         self._last_host_utc = now_utc
         if self._start_mono is None:
             self._start_mono = now_mono
@@ -312,6 +321,7 @@ class GnssStateMachine:
         elif quality == 0:
             self._hdop = None
 
+        self.gga_position = None
         if quality > 0:
             lat = _opt_float(getattr(msg, "lat", None))
             lon = _opt_float(getattr(msg, "lon", None))
@@ -323,6 +333,9 @@ class GnssStateMachine:
                 self._stable_fix_count += 1
             if alt is not None:
                 self._altitude_m = alt
+                sep = _opt_float(getattr(msg, "sep", None))
+                if lat is not None and lon is not None and sep is not None:
+                    self.gga_position = (lat, lon, alt + sep)
             if self._fix_type == "NO FIX":
                 self._fix_type = "2D" if alt is None else "3D"
             self._update_fix_state(now_mono)
@@ -363,6 +376,7 @@ class GnssStateMachine:
             self._gsv_pending.pop(talker, None)
             self._gsv_expected_total.pop(talker, None)
             self._satellites_by_talker[talker] = {}
+            self.gsv_epoch += 1
             self._record_snr_sample(now_mono)
             return
 
@@ -402,6 +416,7 @@ class GnssStateMachine:
                     assembled[sat.prn] = sat
             self._satellites_by_talker[talker] = assembled
             pending.clear()
+            self.gsv_epoch += 1
             self._record_snr_sample(now_mono)
 
     def _handle_vtg(self, msg: Any) -> None:
@@ -472,9 +487,7 @@ class GnssStateMachine:
 
         satellites = self._merged_satellites()
         sats_used = sum(1 for s in satellites if s.used)
-        speed_kmh = (
-            round(self._speed_knots * 1.852, 2) if self._speed_knots is not None else None
-        )
+        speed_kmh = round(self._speed_knots * 1.852, 2) if self._speed_knots is not None else None
 
         fix = FixInfo(
             fix_type=self._fix_type,

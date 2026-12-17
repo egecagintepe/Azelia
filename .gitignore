@@ -36,3 +36,5 @@ recordings/
 Thumbs.db
 .vscode/
 .idea/
+
+frontend/public/cesium/

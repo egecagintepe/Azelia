@@ -1,17 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
-import { FixPanel } from "./components/FixPanel";
-import { RawConsole } from "./components/RawConsole";
+import { Mission, Gnss, Space, Diagnostics, Settings } from "./components/Pages";
+import { empty, type Orbit, utc } from "./orbit";
 import { SessionControls } from "./components/SessionControls";
-import { SignalPanel } from "./components/SignalPanel";
-import { SkyDome } from "./components/SkyDome";
 import { StatusBar } from "./components/StatusBar";
-import { TimePanel } from "./components/TimePanel";
 import type { PortDescriptor, SessionSummary, TelemetrySnapshot } from "./types";
 
 const INITIAL_SNAPSHOT: TelemetrySnapshot = {
   source_badge: "LOCAL HARDWARE",
   connection_state: "DISCONNECTED",
-  privacy_mode: false,
+  privacy_mode: true,
   recording: false,
   recording_session_id: null,
   replay_speed: 1.0,
@@ -156,60 +153,138 @@ export function App() {
 
   const isNonLive = snapshot.source_badge === "SIMULATED" || snapshot.source_badge === "REPLAY";
 
+  const [page, go] = useState("Mission Control");
+  const [o, update] = useState<Orbit>(empty);
+  useEffect(() => {
+    let dead = false;
+    async function refresh() {
+      try {
+        const r = await fetch("/api/orbit");
+        const data = await r.json();
+        if (!dead) update(data);
+      } catch {
+        if (!dead) update(empty);
+      }
+    }
+    refresh();
+    const timer = setInterval(refresh, 1000);
+    return () => {
+      dead = true;
+      clearInterval(timer);
+    };
+  }, []);
+  const s = snapshot;
+  const paths = [
+    "M3 19a9 9 0 0 1 18 0H3Zm9 0 5-8M12 5V2M2 8l2 2m18-2-2 2",
+    "M3 11a10 10 0 0 0 10 10L3 11Zm5 5 7-7m-2-5a7 7 0 0 1 7 7M13 1a10 10 0 0 1 10 10M6 19l-2 3h11",
+    "M5 12a7 7 0 1 0 14 0 7 7 0 1 0-14 0M5 11C-9 24 23 14 22 6Q22 4 18 5",
+    "M3 5h18v14H3zM3 12h18M7 9h2m-2 7h2",
+    "M1 12h6l3-9 4 18 3-9h6",
+    "M4 7h16M4 17h16M8 4v6m8 4v6",
+    "M2 13l9-4V3a1 1 0 0 1 2 0v6l9 4v2l-9-2v6l3 2H8l3-2v-6l-9 2z",
+  ];
   return (
-    <div className="app-shell">
-      <StatusBar
-        snapshot={snapshot}
-        wsConnected={wsConnected}
-        ports={ports}
-        onSwitchSource={handleSwitchSource}
-        onTogglePrivacy={handleTogglePrivacy}
-      />
-
-      {isNonLive && (
-        <div className="nonlive-banner">
-          <span>NON-LIVE DATA STREAM ACTIVE — {snapshot.source_badge} (not live GPS hardware)</span>
-          <button type="button" onClick={() => handleSwitchSource("serial")}>
-            Return to Live Hardware
-          </button>
+    <div className="shell">
+      <aside>
+        <div className="logo">
+          <svg viewBox="0 0 40 40" width="38" fill="none" stroke="currentColor" strokeWidth="2.6">
+            <path d="M4 34 20 5l15 29M12 29 27 20" />
+            <ellipse
+              cx="20"
+              cy="24"
+              rx="21"
+              ry="5"
+              transform="rotate(-28 20 24)"
+              strokeWidth="1.3"
+            />
+            <circle cx="33" cy="13" r="3" fill="currentColor" />
+          </svg>
+          Azelia
         </div>
-      )}
-
-      <main className="mc-grid">
-        <div className="col-stack">
-          <FixPanel
-            fix={snapshot.fix}
-            satellites={snapshot.satellites}
-            privacyMode={snapshot.privacy_mode}
-            sourceBadge={snapshot.source_badge}
-          />
-          <TimePanel time={snapshot.time} sourceBadge={snapshot.source_badge} />
+        <small>OBSERVATORY</small>
+        {[
+          "Mission Control",
+          "GNSS",
+          "Space",
+          "Blackbox",
+          "Diagnostics",
+          "Settings",
+          "Air Traffic",
+        ].map((v, i) => (
+          <button
+            key={v}
+            disabled={i === 6}
+            className={page === v ? "current" : ""}
+            onClick={() => go(v)}
+          >
+            <svg
+              width="19"
+              height="19"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.7"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d={paths[i]} />
+            </svg>
+            <span>
+              {v}
+              {i === 6 && <small>Coming soon</small>}
+            </span>
+          </button>
+        ))}
+        <footer>
+          AZ / EL 0.2
+          <br />
+          Personal observatory
+        </footer>
+      </aside>
+      <main>
+        <div className="heading">
+          <h1>{page}</h1>
+          <div className="observer">
+            Observer <b>{o.source}</b>{" "}
+            {o.observer &&
+              [o.observer.lat, o.observer.lon]
+                .map((v) => v.toFixed(s.privacy_mode ? 1 : 5))
+                .join(" / ")}{" "}
+          </div>
+          <b>{utc(s.time.pc_utc)} UTC</b>
+        </div>
+        <StatusBar
+          snapshot={s}
+          wsConnected={wsConnected}
+          ports={ports}
+          onSwitchSource={handleSwitchSource}
+          onTogglePrivacy={handleTogglePrivacy}
+        />
+        {isNonLive && (
+          <div className="banner">
+            {s.source_badge} · Non-live stream{" "}
+            <button onClick={() => handleSwitchSource("serial")}>Return to hardware</button>
+          </div>
+        )}
+        {page === "Mission Control" && <Mission s={s} o={o} />}
+        {page === "GNSS" && <Gnss s={s} o={o} sessions={sessions} />}
+        {page === "Space" && <Space o={o} />}
+        {page === "Diagnostics" && <Diagnostics s={s} o={o} />}
+        {page === "Settings" && <Settings o={o} />}
+        {page === "Blackbox" && (
           <SessionControls
-            recording={snapshot.recording}
-            recordingSessionId={snapshot.recording_session_id}
-            sourceBadge={snapshot.source_badge}
-            replaySpeed={snapshot.replay_speed}
-            replayProgress={snapshot.replay_progress}
+            recording={s.recording}
+            recordingSessionId={s.recording_session_id}
+            sourceBadge={s.source_badge}
+            replaySpeed={s.replay_speed}
+            replayProgress={s.replay_progress}
             sessions={sessions}
             onStartRecording={handleStartRecording}
             onStopRecording={handleStopRecording}
             onReplaySession={handleReplaySession}
             onSetReplaySpeed={handleSetReplaySpeed}
           />
-        </div>
-
-        <div className="col-stack">
-          <SkyDome satellites={snapshot.satellites} sourceBadge={snapshot.source_badge} />
-          <RawConsole nmeaLines={snapshot.recent_nmea} deviceLines={snapshot.recent_device} />
-        </div>
-
-        <div className="col-stack">
-          <SignalPanel
-            satellites={snapshot.satellites}
-            snrHistory={snapshot.snr_history}
-            sourceBadge={snapshot.source_badge}
-          />
-        </div>
+        )}
       </main>
     </div>
   );

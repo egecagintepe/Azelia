@@ -3,6 +3,14 @@
 Personal air & space observatory built around a real GPS receiver (`Arduino Mega 2560 + GY-GPS6MV2`).
 Named after **Az/El** (azimuth/elevation) — the sky dome is an az/el polar plot.
 
+## Orbital release candidate
+
+[Page guide, cache policy and verification](docs/ORBITAL.md) · [Design](docs/DESIGN.md) · [Attribution](docs/THIRD_PARTY.md)
+
+![Mission Control with synthetic receiver fixture and privacy enabled](docs/screenshots/Mission-Control.png)
+
+After starting `azelia simulate`, open Settings and save an observer. First use needs internet access for the GP cache. Missing elements leave the simulated stream idle. Space uses local Natural Earth II imagery when the Cesium assets are installed.
+
 ## Honest Capabilities & Limits (Phase 1 — First Signal)
 
 - **GNSS**: GPS L1 + SBAS only (NEO-6M class). No GLONASS, Galileo, or BeiDou.
@@ -31,7 +39,7 @@ python -m venv .venv
 
 # 2. Frontend build
 Set-Location frontend
-npm install
+npm ci
 npm run build
 Set-Location ..
 
@@ -57,8 +65,8 @@ Set-Location ..
 
 - **Phase 0**: Research & tech decisions ([docs/RESEARCH.md](docs/RESEARCH.md)) — Done
 - **Phase 1 ("First Signal")**: Live serial, framing, GNSS state machine, Mission Control UI, recording/replay — Done
-- **Phase 2 ("Orbital")**: CelesTrak GP/TLE propagation (`skyfield`), ghost satellites, obstruction sky-mask heatmap, ISS passes — Planned
-- **Phase 3+**: OpenSky air traffic overlay, 2D/3D globe, Time Lab — Planned
+- **Phase 2 ("Orbital")**: CelesTrak GP/TLE propagation (`skyfield`), ghost satellites, obstruction sky-mask heatmap, ISS passes — Release candidate, validation pending
+- **Phase 3+**: OpenSky air traffic overlay, Time Lab — Planned
 
 ## License
 

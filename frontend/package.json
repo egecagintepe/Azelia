@@ -1,14 +1,16 @@
 {
   "name": "azelia-frontend",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0-rc.1",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "format:check": "prettier --check \"src/**/*.{ts,tsx,css}\"",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "prebuild": "node prepare-globe.mjs",
+    "predev": "node prepare-globe.mjs"
   },
   "dependencies": {
     "react": "^19.0.0",

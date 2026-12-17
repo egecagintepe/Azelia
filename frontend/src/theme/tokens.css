@@ -1,0 +1,18 @@
+:root {
+  --base: #070c14;
+  --surface: #0e1724;
+  --edge: #233346;
+  --ink: #edf4ff;
+  --muted: #9eafc5;
+  --aqua: #62e7d2;
+  --amber: #ffcc80;
+  --iris: #b9acff;
+  --bad: #ff9299;
+  --mono: "Cascadia Mono", Consolas, monospace;
+  --small: 11px;
+  --body: 13px;
+  --title: 22px;
+  --gap: 16px;
+  --radius: 16px;
+  --shadow: 0 16px 36px #02051033;
+}

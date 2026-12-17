@@ -7,7 +7,7 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 
 from azelia.api import AzeliaRuntime, create_app
-from azelia.framing import classify_line
+from azelia.framing import frame_record
 from azelia.gnss import GnssStateMachine
 from azelia.models import ConnectionState, DataSourceBadge
 from azelia.recorder import SessionRecorder
@@ -25,7 +25,7 @@ def test_replay_reproduces_same_state_as_live(tmp_path: Path) -> None:
     session_id = recorder.start("LOCAL HARDWARE")
     raw_lines = (FIXTURES / "real_cold_start.nmea").read_text(encoding="utf-8").splitlines()
     for i, raw in enumerate(raw_lines):
-        framed = classify_line(raw)
+        framed = frame_record(raw)
         t_utc = datetime.now(UTC)
         t_mono = 1.0 + i * 0.01
         live_sm.process_line(framed, host_utc=t_utc, host_mono=t_mono)
@@ -89,7 +89,7 @@ def test_api_payload_keeps_prn04_without_azel(tmp_path: Path) -> None:
 
     lines = (FIXTURES / "real_indoor_prn04_no_azel.nmea").read_text(encoding="utf-8").splitlines()
     for idx, raw in enumerate(lines):
-        runtime._on_line(classify_line(raw), datetime.now(UTC), 1.0 + idx)
+        runtime._on_line(frame_record(raw), datetime.now(UTC), 1.0 + idx)
 
     with TestClient(app) as client:
         res = client.get("/api/state")
@@ -112,7 +112,7 @@ def test_replay_preserves_recorded_pc_utc_offset_and_device_channel(tmp_path: Pa
     recorded_utc_1 = datetime(2026, 12, 17, 12, 35, 19, 150000, tzinfo=UTC)
     recorded_utc_2 = datetime(2026, 12, 17, 12, 35, 19, 250000, tzinfo=UTC)
     recorder.record_line(
-        classify_line("[GENESIS] GPS locked at 9600 baud. Raw NMEA passthrough:"),
+        frame_record("[GENESIS] GPS locked at 9600 baud. Raw NMEA passthrough:"),
         host_utc=recorded_utc_1,
         host_mono=10.0,
     )
@@ -123,7 +123,7 @@ def test_replay_preserves_recorded_pc_utc_offset_and_device_channel(tmp_path: Pa
 
     # RMC + GGA with GPS UTC 12:35:19.00 on 17/12/2026 -> offset should be +250.0 ms
     rmc = "$GPRMC,123519.00,A,3955.2480,N,03251.2460,E,0.12,45.0,171226,,,A*51"
-    recorder.record_line(classify_line(rmc), host_utc=recorded_utc_2, host_mono=10.1)
+    recorder.record_line(frame_record(rmc), host_utc=recorded_utc_2, host_mono=10.1)
     summary = recorder.stop()
     assert summary is not None
     assert summary.line_count == 2
@@ -153,11 +153,9 @@ def test_export_defaults_to_privacy_on_even_when_live_toggle_is_off(tmp_path: Pa
     app = create_app(runtime=runtime, frontend_dist=tmp_path / "no_dist")
 
     for idx, raw in enumerate(
-        (FIXTURES / "synthetic_multipart_gsv_3dfix.nmea")
-        .read_text(encoding="utf-8")
-        .splitlines()
+        (FIXTURES / "synthetic_multipart_gsv_3dfix.nmea").read_text(encoding="utf-8").splitlines()
     ):
-        runtime._on_line(classify_line(raw), datetime.now(UTC), 1.0 + idx)
+        runtime._on_line(frame_record(raw), datetime.now(UTC), 1.0 + idx)
 
     with TestClient(app) as client:
         # Live-view privacy toggle is OFF
@@ -176,5 +174,3 @@ def test_export_defaults_to_privacy_on_even_when_live_toggle_is_off(tmp_path: Pa
         raw_export = client.get("/api/export/json?privacy_mode=false").json()
         assert raw_export["privacy_mode"] is False
         assert round(raw_export["fix"]["latitude"], 4) == 39.9208
-
-

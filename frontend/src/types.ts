@@ -97,6 +97,9 @@ export interface SessionSummary {
   source_badge: string;
   nmea_path: string;
   line_count: number;
+  max_sats: number | null;
+  fixed: boolean | null;
+  ttff: number | null;
 }
 
 export interface PortDescriptor {

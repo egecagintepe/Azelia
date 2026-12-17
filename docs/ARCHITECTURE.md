@@ -18,3 +18,7 @@ SimulatorSource (SIMULATED)     ─┘         │
 5. **Privacy controls**:
    - **Live-view toggle (`Privacy: OFF/ON` in the Status Bar)**: Controls only the live Mission Control UI — when `ON`, `FixPanel` masks `latitude`/`longitude` to 1 decimal place (`•••`) and hides the position scatter plot.
    - **Exports & screenshots**: `/api/export/json` defaults to `privacy_mode=true` (rounding coordinates to 1 decimal place, ~11 km) **regardless of the live-view toggle**, unless the caller explicitly opts out per export (`?privacy_mode=false`). `/api/export/csv` exports only satellite PRN/az/el/SNR/used columns (no user coordinates). Recordings (`recordings/`, `*.nmea`, `*.jsonl`, `*.sqlite`) are git-ignored.
+
+## Orbital extension
+
+A background worker reads the two local element catalogues. The observer selector accepts fresh hardware GGA epochs only. The simulator uses the same predictions as the overlay and serializes a checksummed byte stream. A complete GSV commit triggers a mask sample and timeline update. Replay, simulator, serial and fixtures all enter StreamFramer. The UI polls /api/orbit at 1 Hz and /api/tracks only from Space. See [ORBITAL.md](ORBITAL.md).

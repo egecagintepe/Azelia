@@ -24,6 +24,9 @@ class SessionSummary:
     source_badge: str
     nmea_path: str
     line_count: int
+    max_sats: int | None = None
+    fixed: bool | None = None
+    ttff: float | None = None
 
 
 class SessionRecorder:
@@ -55,6 +58,10 @@ class SessionRecorder:
                 )
                 """
             )
+            columns = {r[1] for r in conn.execute("PRAGMA table_info(sessions)")}
+            for column in ("max_sats INTEGER", "fixed INTEGER", "ttff REAL"):
+                if column.split()[0] not in columns:
+                    conn.execute("ALTER TABLE sessions ADD COLUMN " + column)
             conn.commit()
 
     @property
@@ -71,7 +78,7 @@ class SessionRecorder:
             return self._active_session_id
 
         now = datetime.now(UTC)
-        session_id = now.strftime("azelia_%Y%m%d_%H%M%S")
+        session_id = now.strftime("azelia_%Y%m%d_%H%M%S_%f")
         nmea_path = self.recordings_dir / f"{session_id}.nmea"
         ts_path = self.recordings_dir / f"{session_id}.jsonl"
         device_path = self.recordings_dir / f"{session_id}.device.jsonl"
@@ -79,6 +86,9 @@ class SessionRecorder:
         self._nmea_file = nmea_path.open("w", encoding="utf-8", newline="\n")
         self._ts_file = ts_path.open("w", encoding="utf-8", newline="\n")
         self._device_file = device_path.open("w", encoding="utf-8", newline="\n")
+        self.maximum = 0
+        self.fixed = False
+        self.ttff: float | None = None
         self._active_session_id = session_id
         self._line_count = 0
 
@@ -140,10 +150,10 @@ class SessionRecorder:
         with sqlite3.connect(self.db_path) as conn:
             conn.execute(
                 """
-                UPDATE sessions SET ended_utc = ?, line_count = ?
+                UPDATE sessions SET ended_utc = ?, line_count = ?,max_sats=?,fixed=?,ttff=?
                 WHERE session_id = ?
                 """,
-                (ended_utc, self._line_count, session_id),
+                (ended_utc, self._line_count, self.maximum, self.fixed, self.ttff, session_id),
             )
             conn.commit()
 
@@ -156,7 +166,8 @@ class SessionRecorder:
         with sqlite3.connect(self.db_path) as conn:
             rows = conn.execute(
                 """
-                SELECT session_id, started_utc, ended_utc, source_badge, nmea_path, line_count
+                SELECT session_id, started_utc, ended_utc, source_badge, nmea_path, line_count,
+                    max_sats,fixed,ttff
                 FROM sessions
                 ORDER BY started_utc DESC
                 """
@@ -164,13 +175,14 @@ class SessionRecorder:
         return [
             SessionSummary(
                 session_id=r[0],
+                max_sats=r[6],
+                fixed=r[7],
+                ttff=r[8],
                 started_utc=r[1],
                 ended_utc=r[2],
                 source_badge=r[3],
                 nmea_path=r[4],
-                line_count=(
-                    self._line_count if r[0] == self._active_session_id else r[5]
-                ),
+                line_count=(self._line_count if r[0] == self._active_session_id else r[5]),
             )
             for r in rows
         ]
@@ -179,7 +191,8 @@ class SessionRecorder:
         with sqlite3.connect(self.db_path) as conn:
             row = conn.execute(
                 """
-                SELECT session_id, started_utc, ended_utc, source_badge, nmea_path, line_count
+                SELECT session_id, started_utc, ended_utc, source_badge, nmea_path, line_count,
+                    max_sats,fixed,ttff
                 FROM sessions WHERE session_id = ?
                 """,
                 (session_id,),
@@ -188,6 +201,9 @@ class SessionRecorder:
             return None
         return SessionSummary(
             session_id=row[0],
+            max_sats=row[6],
+            fixed=row[7],
+            ttff=row[8],
             started_utc=row[1],
             ended_utc=row[2],
             source_badge=row[3],
@@ -224,6 +240,9 @@ def export_snapshot_json(snapshot_dict: dict[str, object], privacy_mode: bool = 
                 for pt in fix["scatter_points"]
                 if isinstance(pt, list) and len(pt) == 2
             ]
+    if privacy_mode:
+        data.pop("recent_nmea", None)
+        data.pop("recent_device", None)
     data["privacy_mode"] = privacy_mode
     return json.dumps(data, indent=2)
 
