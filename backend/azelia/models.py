@@ -1,4 +1,4 @@
-"""Shared telemetry and API models for SKYNET."""
+"""Shared telemetry and API models for Azelia."""
 
 from __future__ import annotations
 

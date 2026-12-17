@@ -41,10 +41,10 @@ export function SessionControls({
       <div className="panel-header">
         <span className="panel-title">Sessions & Export</span>
         <div style={{ display: "flex", gap: "6px" }}>
-          <a href="/api/export/json?privacy_mode=true" download="skynet_snapshot.json">
+          <a href="/api/export/json?privacy_mode=true" download="azelia_snapshot.json">
             <button type="button">Export JSON</button>
           </a>
-          <a href="/api/export/csv" download="skynet_satellites.csv">
+          <a href="/api/export/csv" download="azelia_satellites.csv">
             <button type="button">Export CSV</button>
           </a>
         </div>

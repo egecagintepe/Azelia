@@ -1,4 +1,4 @@
-# SKYNET — Testing & Hardware Verification
+# Azelia — Testing & Hardware Verification
 
 ## 1. Automated Tests (Verified in Software)
 
@@ -18,8 +18,8 @@ Covered by automated fixtures in `tests/`:
 
 Because the coding agent does not have physical access to the Arduino Mega 2560 + GY-GPS6MV2, please verify these on Windows 11:
 
-- [ ] Run `skynet ports` and confirm `COM8` (or active port) shows `[CH340 AUTO-DETECT]` (`1A86:7523`).
-- [ ] Run `skynet run` with the Arduino connected indoors:
+- [ ] Run `azelia ports` and confirm `COM8` (or active port) shows `[CH340 AUTO-DETECT]` (`1A86:7523`).
+- [ ] Run `azelia run` with the Arduino connected indoors:
   - [ ] Status bar shows `LOCAL HARDWARE`, `GPS BAUD 9600` (parsed from `[GENESIS]`), and `NMEA OK / NO FIX`.
   - [ ] `Device [GENESIS]` console tab shows `[GENESIS]` / `[SCAN]` lines; `NMEA` tab shows live `$GP...` sentences at 1 Hz.
   - [ ] `CSUM ERR` stays `0`.

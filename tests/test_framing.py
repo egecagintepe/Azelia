@@ -1,6 +1,6 @@
 """Tests for StreamFramer, NMEA checksums, [GENESIS]/[SCAN] lines, and binary garbage."""
 
-from skynet.framing import StreamFramer, classify_line, compute_nmea_checksum
+from azelia.framing import StreamFramer, classify_line, compute_nmea_checksum
 
 
 def test_real_capture_lines_classify_with_valid_checksums() -> None:

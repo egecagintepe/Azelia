@@ -2,9 +2,9 @@
 
 from pathlib import Path
 
-from skynet.framing import classify_line, compute_nmea_checksum
-from skynet.gnss import GnssStateMachine
-from skynet.models import ConnectionState
+from azelia.framing import classify_line, compute_nmea_checksum
+from azelia.gnss import GnssStateMachine
+from azelia.models import ConnectionState
 
 FIXTURES = Path(__file__).parent / "fixtures"
 

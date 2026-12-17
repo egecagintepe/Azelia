@@ -4,8 +4,8 @@ import time
 
 import serial
 
-from skynet.models import ConnectionState
-from skynet.sources.serial_source import PortInfo, SerialSource
+from azelia.models import ConnectionState
+from azelia.sources.serial_source import PortInfo, SerialSource
 
 
 class _FakeSerial:

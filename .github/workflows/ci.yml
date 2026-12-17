@@ -1,4 +1,4 @@
-name: SKYNET CI
+name: Azelia CI
 
 on:
   push:
@@ -22,7 +22,7 @@ jobs:
       - name: Ruff lint
         run: ruff check backend tests
       - name: Mypy typecheck
-        run: mypy backend/skynet
+        run: mypy backend/azelia
       - name: Pytest
         run: pytest
 

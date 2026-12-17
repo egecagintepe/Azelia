@@ -8,9 +8,9 @@ import time
 from datetime import UTC, datetime
 from pathlib import Path
 
-from skynet.framing import FramedLine, classify_line
-from skynet.models import ConnectionState, DataSourceBadge
-from skynet.sources.base import BytesCallback, DataSource, LineCallback, StateCallback
+from azelia.framing import FramedLine, classify_line
+from azelia.models import ConnectionState, DataSourceBadge
+from azelia.sources.base import BytesCallback, DataSource, LineCallback, StateCallback
 
 
 class ReplaySource(DataSource):
@@ -57,7 +57,7 @@ class ReplaySource(DataSource):
         self._thread = threading.Thread(
             target=self._run_loop,
             args=(on_line, on_state, on_bytes),
-            name="skynet-replay",
+            name="azelia-replay",
             daemon=True,
         )
         self._thread.start()

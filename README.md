@@ -1,6 +1,7 @@
-# PROJECT SKYNET
+# Azelia — Personal Sky Observatory
 
 Personal air & space observatory built around a real GPS receiver (`Arduino Mega 2560 + GY-GPS6MV2`).
+Named after **Az/El** (azimuth/elevation) — the sky dome is an az/el polar plot.
 
 ## Honest Capabilities & Limits (Phase 1 — First Signal)
 
@@ -35,16 +36,16 @@ npm run build
 Set-Location ..
 
 # 3. Check detected CH340 COM port
-.\.venv\Scripts\skynet.exe ports
+.\.venv\Scripts\azelia.exe ports
 
 # 4. Run Mission Control with real hardware (auto-detects CH340)
-.\.venv\Scripts\skynet.exe run
+.\.venv\Scripts\azelia.exe run
 
 # Or run with simulated data (badged SIMULATED)
-.\.venv\Scripts\skynet.exe simulate
+.\.venv\Scripts\azelia.exe simulate
 
 # Or replay a recorded .nmea file
-.\.venv\Scripts\skynet.exe replay path\to\session.nmea --speed 5
+.\.venv\Scripts\azelia.exe replay path\to\session.nmea --speed 5
 ```
 
 ## Privacy

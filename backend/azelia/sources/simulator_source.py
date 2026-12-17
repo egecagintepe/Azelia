@@ -7,9 +7,9 @@ import threading
 import time
 from datetime import UTC, datetime
 
-from skynet.framing import classify_line, compute_nmea_checksum
-from skynet.models import ConnectionState, DataSourceBadge
-from skynet.sources.base import BytesCallback, DataSource, LineCallback, StateCallback
+from azelia.framing import classify_line, compute_nmea_checksum
+from azelia.models import ConnectionState, DataSourceBadge
+from azelia.sources.base import BytesCallback, DataSource, LineCallback, StateCallback
 
 
 def _nmea(body: str) -> str:
@@ -67,7 +67,7 @@ class SimulatorSource(DataSource):
         self._thread = threading.Thread(
             target=self._run_loop,
             args=(on_line, on_state, on_bytes),
-            name="skynet-simulator",
+            name="azelia-simulator",
             daemon=True,
         )
         self._thread.start()

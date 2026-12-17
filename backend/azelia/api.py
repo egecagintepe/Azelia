@@ -1,4 +1,4 @@
-"""FastAPI + WebSocket backend for SKYNET Mission Control."""
+"""FastAPI + WebSocket backend for Azelia Mission Control."""
 
 from __future__ import annotations
 
@@ -16,12 +16,12 @@ from fastapi.responses import FileResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from skynet import __version__
-from skynet.framing import FramedLine, classify_line
-from skynet.gnss import GnssStateMachine
-from skynet.models import ConnectionState, DataSourceBadge, TelemetrySnapshot
-from skynet.recorder import SessionRecorder, export_satellites_csv, export_snapshot_json
-from skynet.sources import (
+from azelia import __version__
+from azelia.framing import FramedLine, classify_line
+from azelia.gnss import GnssStateMachine
+from azelia.models import ConnectionState, DataSourceBadge, TelemetrySnapshot
+from azelia.recorder import SessionRecorder, export_satellites_csv, export_snapshot_json
+from azelia.sources import (
     DataSource,
     ReplaySource,
     SerialSource,
@@ -51,7 +51,7 @@ class ReplaySpeedRequest(BaseModel):
     speed: float
 
 
-class SkynetRuntime:
+class AzeliaRuntime:
     """Thread-safe coordinator between DataSource threads, GnssStateMachine, Recorder, and WS."""
 
     def __init__(
@@ -123,11 +123,11 @@ class SkynetRuntime:
 
 
 def create_app(
-    runtime: SkynetRuntime | None = None,
+    runtime: AzeliaRuntime | None = None,
     frontend_dist: Path | None = None,
 ) -> FastAPI:
     """Create the FastAPI application with WebSocket broadcast loop and REST endpoints."""
-    rt = runtime or SkynetRuntime()
+    rt = runtime or AzeliaRuntime()
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
@@ -158,7 +158,7 @@ def create_app(
             await task
             rt.stop()
 
-    app = FastAPI(title="SKYNET Observatory", version=__version__, lifespan=lifespan)
+    app = FastAPI(title="Azelia Observatory", version=__version__, lifespan=lifespan)
     app.state.runtime = rt
 
     app.add_middleware(
@@ -248,7 +248,7 @@ def create_app(
         return PlainTextResponse(
             content=body,
             media_type="application/json",
-            headers={"Content-Disposition": 'attachment; filename="skynet_snapshot.json"'},
+            headers={"Content-Disposition": 'attachment; filename="azelia_snapshot.json"'},
         )
 
     @app.get("/api/export/csv")
@@ -258,7 +258,7 @@ def create_app(
         return PlainTextResponse(
             content=body,
             media_type="text/csv",
-            headers={"Content-Disposition": 'attachment; filename="skynet_satellites.csv"'},
+            headers={"Content-Disposition": 'attachment; filename="azelia_satellites.csv"'},
         )
 
     @app.websocket("/ws")

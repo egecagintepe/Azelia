@@ -1,4 +1,4 @@
-// SKYNET OP-00 GENESIS — GPS baud auto-detect + raw NMEA passthrough
+// AZELIA OP-00 GENESIS — GPS baud auto-detect + raw NMEA passthrough
 // Wiring: GPS TX -> Mega pin 19 (RX1), GPS GND -> GND, GPS VCC -> 3.3V, GPS RX: not connected
 const unsigned long USB_BAUD = 115200;
 const unsigned long CANDIDATES[] = {9600, 4800, 19200, 38400, 57600, 115200};

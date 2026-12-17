@@ -13,9 +13,9 @@ from typing import Any
 import serial
 from serial.tools import list_ports
 
-from skynet.framing import StreamFramer
-from skynet.models import ConnectionState, DataSourceBadge
-from skynet.sources.base import BytesCallback, DataSource, LineCallback, StateCallback
+from azelia.framing import StreamFramer
+from azelia.models import ConnectionState, DataSourceBadge
+from azelia.sources.base import BytesCallback, DataSource, LineCallback, StateCallback
 
 CH340_VID = 0x1A86
 CH340_PID = 0x7523
@@ -95,7 +95,7 @@ class SerialSource(DataSource):
         self._thread = threading.Thread(
             target=self._run_loop,
             args=(on_line, on_state, on_bytes),
-            name="skynet-serial",
+            name="azelia-serial",
             daemon=True,
         )
         self._thread.start()

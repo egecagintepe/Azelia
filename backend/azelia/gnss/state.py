@@ -9,8 +9,8 @@ from typing import Any, Literal
 
 from pynmeagps import NMEAMessageError, NMEAParseError, NMEAReader
 
-from skynet.framing import FramedLine
-from skynet.models import (
+from azelia.framing import FramedLine
+from azelia.models import (
     ConnectionState,
     ConsoleLine,
     DataSourceBadge,

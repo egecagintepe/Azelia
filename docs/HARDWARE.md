@@ -1,4 +1,4 @@
-# SKYNET — Verified Hardware & Wiring
+# Azelia — Verified Hardware & Wiring
 
 Verified by measurement on **2026-12-17** (multimeter + live USB capture).
 

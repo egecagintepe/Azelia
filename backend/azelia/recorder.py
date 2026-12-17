@@ -11,7 +11,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import TextIO
 
-from skynet.framing import FramedLine
+from azelia.framing import FramedLine
 
 
 @dataclass
@@ -71,7 +71,7 @@ class SessionRecorder:
             return self._active_session_id
 
         now = datetime.now(UTC)
-        session_id = now.strftime("skynet_%Y%m%d_%H%M%S")
+        session_id = now.strftime("azelia_%Y%m%d_%H%M%S")
         nmea_path = self.recordings_dir / f"{session_id}.nmea"
         ts_path = self.recordings_dir / f"{session_id}.jsonl"
         device_path = self.recordings_dir / f"{session_id}.device.jsonl"

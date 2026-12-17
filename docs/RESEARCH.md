@@ -1,4 +1,4 @@
-# PROJECT SKYNET — Phase 0 Research & Technology Decisions
+# Azelia — Phase 0 Research & Technology Decisions
 
 Last updated: 2026-12-17  
 Target platform: Windows 11 (x64, Python ≥ 3.11, Node.js ≥ 20), also CI-tested on Linux.

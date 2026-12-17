@@ -6,12 +6,12 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
-from skynet.api import SkynetRuntime, create_app
-from skynet.framing import classify_line
-from skynet.gnss import GnssStateMachine
-from skynet.models import ConnectionState, DataSourceBadge
-from skynet.recorder import SessionRecorder
-from skynet.sources import ReplaySource
+from azelia.api import AzeliaRuntime, create_app
+from azelia.framing import classify_line
+from azelia.gnss import GnssStateMachine
+from azelia.models import ConnectionState, DataSourceBadge
+from azelia.recorder import SessionRecorder
+from azelia.sources import ReplaySource
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -61,7 +61,7 @@ def test_replay_reproduces_same_state_as_live(tmp_path: Path) -> None:
 
 
 def test_api_endpoints_and_privacy_export(tmp_path: Path) -> None:
-    runtime = SkynetRuntime(recordings_dir=tmp_path)
+    runtime = AzeliaRuntime(recordings_dir=tmp_path)
     app = create_app(runtime=runtime, frontend_dist=tmp_path / "no_dist")
 
     with TestClient(app) as client:
@@ -84,7 +84,7 @@ def test_api_endpoints_and_privacy_export(tmp_path: Path) -> None:
 
 
 def test_api_payload_keeps_prn04_without_azel(tmp_path: Path) -> None:
-    runtime = SkynetRuntime(recordings_dir=tmp_path)
+    runtime = AzeliaRuntime(recordings_dir=tmp_path)
     app = create_app(runtime=runtime, frontend_dist=tmp_path / "no_dist")
 
     lines = (FIXTURES / "real_indoor_prn04_no_azel.nmea").read_text(encoding="utf-8").splitlines()
@@ -149,7 +149,7 @@ def test_replay_preserves_recorded_pc_utc_offset_and_device_channel(tmp_path: Pa
 
 
 def test_export_defaults_to_privacy_on_even_when_live_toggle_is_off(tmp_path: Path) -> None:
-    runtime = SkynetRuntime(recordings_dir=tmp_path)
+    runtime = AzeliaRuntime(recordings_dir=tmp_path)
     app = create_app(runtime=runtime, frontend_dist=tmp_path / "no_dist")
 
     for idx, raw in enumerate(

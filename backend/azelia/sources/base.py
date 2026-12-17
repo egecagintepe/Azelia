@@ -6,8 +6,8 @@ from abc import ABC, abstractmethod
 from collections.abc import Callable
 from datetime import datetime
 
-from skynet.framing import FramedLine
-from skynet.models import ConnectionState, DataSourceBadge
+from azelia.framing import FramedLine
+from azelia.models import ConnectionState, DataSourceBadge
 
 LineCallback = Callable[[FramedLine, datetime, float], None]
 StateCallback = Callable[[ConnectionState, str | None], None]
