@@ -31,3 +31,13 @@ Because the coding agent does not have physical access to the Arduino Mega 2560 
   - [ ] Satellites appear on the Sky Dome (outline = visible, filled = used) and SNR bars populate.
   - [ ] Upon fix acquisition, `TTFF` is recorded and state transitions to `2D FIX` or `3D FIX`.
 - [ ] Test **Start Recording** -> **Stop Recording** -> **Replay 1× / 5× / 20×** and verify `REPLAY` badge + banner appear.
+
+## Orbital acceptance
+
+See [ORBITAL.md](ORBITAL.md) for the repeatable visual test and its limitations.
+
+- [ ] Confirm a stable outdoor 3D fix switches MANUAL to LOCAL HARDWARE, including geoid separation. Unplug and check fallback.
+- [ ] Log fresh GPS element age, host clock, PRN and signed angle errors across the sky. Exclude SBAS from GPS comparisons.
+- [ ] Compare separate stationary open-sky and window sessions. Check mask orientation against physical obstructions and keep acquisition transients separate.
+- [ ] Repeat cold and warm TTFF trials and compare the recording summary with timestamps. Check replay scrubber after a long recording.
+- [ ] Verify orbit overlays, lighting-independent rise and set times, drag, zoom, hidden-page CPU and reduced motion on Windows.
