@@ -1,14 +1,26 @@
-# Azelia
+<div align="center">
+  <img src="docs/img/azelia-logo.jpg" alt="Azelia logo" width="112" height="112" />
+  <h1>Azelia</h1>
+  <p><strong>Personal sky observatory that pairs a live GPS receiver with real-time orbital predictions and a 3D Earth View.</strong></p>
 
-**Personal sky observatory that pairs a live GPS receiver with real-time orbital predictions and a 3D Earth View.**
+  <p>
+    <img src="https://img.shields.io/badge/status-alpha-orange?style=flat-square" alt="Status: Alpha" />
+    <a href="https://github.com/egecagintepe/Azelia/actions/workflows/ci.yml">
+      <img src="https://github.com/egecagintepe/Azelia/actions/workflows/ci.yml/badge.svg" alt="CI" />
+    </a>
+    <img src="https://img.shields.io/badge/license-MIT-0A84FF?style=flat-square" alt="License: MIT" />
+    <img src="https://img.shields.io/badge/python-3.11%2B-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python 3.11+" />
+    <img src="https://img.shields.io/badge/react-19-20232A?style=flat-square&logo=react&logoColor=61DAFB" alt="React 19" />
+    <img src="https://img.shields.io/badge/cesium-1.130-6CADDF?style=flat-square" alt="CesiumJS 1.130" />
+  </p>
+</div>
 
-![Status: Alpha](https://img.shields.io/badge/status-alpha-orange)
-[![CI](https://github.com/egecagintepe/Azelia/actions/workflows/ci.yml/badge.svg)](https://github.com/egecagintepe/Azelia/actions/workflows/ci.yml)
-![License: MIT](https://img.shields.io/badge/license-MIT-blue)
+<p align="center">
+  <img src="docs/screenshots/quiet-mission-dark.png" alt="Azelia Earth View in Dark mode with simulated receiver and privacy enabled" width="100%" />
+</p>
 
-![Azelia Earth View in Dark mode with simulated receiver and privacy enabled](docs/screenshots/quiet-mission-dark.png)
-
-> **Status**
+> [!NOTE]
+> **Project Status (v0.3.2-alpha)**
 > - **Orbital engine:** Independently verified against a phone receiver ([validation record](docs/TESTING.md#manual-acceptance-record--v020-2026-12-17)).
 > - **Indoor hardware path:** Verified on Windows 11 (`Arduino Mega 2560 + GY-GPS6MV2` over CH340).
 > - **Outdoor NEO-6M 3D fix test:** Pending.
@@ -18,12 +30,74 @@
 
 ## Why Azelia?
 
-Most satellite trackers show orbital predictions without live receiver telemetry, while GNSS utilities show raw NMEA/SNR without orbital context. Azelia combines **live hardware NMEA telemetry**, **Skyfield/CelesTrak orbital ghosts**, and an **offline-capable 3D CesiumJS Earth View** with a one-click **Descend** transition into a polar az/el **Sky Dome**—keeping all coordinates and recordings strictly on your machine.
+Most satellite trackers show orbital predictions without live receiver telemetry, while GNSS utilities show raw NMEA/SNR without orbital context. Azelia combines **live hardware NMEA telemetry**, **Skyfield/CelesTrak orbital ghosts**, and an **offline-capable 3D CesiumJS Earth View** with a one-click **Descend** transition into a polar az/el **Sky Dome** — keeping all coordinates and recordings strictly on your machine.
+
+---
+
+## Views & Themes (`System · Light · Dark · OLED`)
+
+| Earth View (Light) | Earth View (OLED) | GNSS Sky Dome (Dark) |
+| :---: | :---: | :---: |
+| ![Earth View Light](docs/screenshots/quiet-mission-light.png) | ![Earth View OLED](docs/screenshots/quiet-mission-oled.png) | ![GNSS Sky Dome](docs/screenshots/quiet-gnss-dark.png) |
+
+<details>
+<summary>More views — Space, Blackbox, Diagnostics & Settings</summary>
+
+| Space (WGS84) | Blackbox (Record & Replay) |
+| :---: | :---: |
+| ![Space](docs/screenshots/quiet-space-dark.png) | ![Blackbox](docs/screenshots/quiet-blackbox-dark.png) |
+
+| Diagnostics (NMEA Console) | Settings (Quiet UI) |
+| :---: | :---: |
+| ![Diagnostics](docs/screenshots/quiet-diagnostics-dark.png) | ![Settings](docs/screenshots/quiet-settings-dark.png) |
+
+</details>
+
+---
+
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph Sources["Data Sources (Explicitly Badged)"]
+    HW["Arduino Mega + NEO-6M (LOCAL HARDWARE)"]
+    SIM["Geometry Simulator (SIMULATED)"]
+    REP["Session Replay (REPLAY)"]
+  end
+
+  subgraph Backend["Python / FastAPI Backend"]
+    FR["StreamFramer + pynmeagps"]
+    SM["GnssStateMachine"]
+    ORB["Skyfield / SGP4 Engine + CelesTrak Cache"]
+    REC["JSONL / NMEA / SQLite Recorder"]
+  end
+
+  subgraph UI["React + Quiet UI"]
+    EV["CesiumJS 3D Earth View"]
+    SD["Polar Sky Dome (Descend)"]
+    PN["GNSS / Blackbox / Diagnostics / Settings"]
+  end
+
+  HW --> FR --> SM
+  SIM --> FR
+  REP --> FR
+  SM -->|"WebSocket ≤5 Hz"| UI
+  ORB -->|"REST /api/orbit + /api/tracks"| EV
+  ORB --> SD
+  SM --> REC
+```
+
+**Built with:**
+`Python 3.11+` · `FastAPI` · `Skyfield` · `sgp4` · `pynmeagps` · `pyserial` · `React 19` · `TypeScript` · `CesiumJS` · `Radix UI` · `Lucide` · `Motion` · `uPlot`
+
+---
 
 ## How it was validated
 
 - **Independent sky-dome check ([docs/TESTING.md](docs/TESTING.md#manual-acceptance-record--v020-2026-12-17)):** `azelia simulate` compared at the same minute against an independent phone receiver (GPSTest) matched all 10 received GPS PRNs within ~1–2° elevation and ~0–1° azimuth (e.g., `G14`: Azelia `16.0° / 68.0°` vs receiver `15° / 68°`), with `< ~10°` low-elevation satellites obstructed indoors as expected.
 - **Reference orbital test ([tests/test_orbit.py](tests/test_orbit.py)):** Verified against Skyfield's published Bluffton ISS example (`<= 0.02°` az/el, `<= 1 km` slant range).
+
+---
 
 ## Hardware
 
@@ -37,6 +111,8 @@ Most satellite trackers show orbital predictions without live receiver telemetry
 | `RX` | Not connected | Receive-only (5 V Mega TX would require a level shifter) |
 
 See [docs/HARDWARE.md](docs/HARDWARE.md) for firmware and full wiring details.
+
+---
 
 ## Quick start (Windows PowerShell)
 
@@ -63,7 +139,8 @@ Set-Location ..
 
 In the onboarding sheet (or **Settings**), enter a city-level observer location (for example `39.93, 32.86`). First run needs internet access once to populate `cache/` from CelesTrak GP; afterwards Earth View works offline with bundled Natural Earth II imagery.
 
-### Using real hardware or replays
+<details>
+<summary>Using real hardware or replays</summary>
 
 ```powershell
 # List detected COM ports (auto-detects CH340 1A86:7523)
@@ -76,18 +153,19 @@ In the onboarding sheet (or **Settings**), enter a city-level observer location 
 .\.venv\Scripts\azelia.exe replay path\to\session.nmea --speed 5
 ```
 
-## Limitations
+</details>
+
+---
+
+## Limitations & Privacy
 
 - **GNSS:** GPS L1 + SBAS only (NEO-6M class). No GLONASS, Galileo, or BeiDou.
 - **Accuracy:** Standard metre-level standalone GPS accuracy; DOP `99.99` is treated as `n/a`.
 - **Time:** GPS UTC vs PC UTC offset is derived from NMEA arrival time (~tens of ms USB+serial latency) — **not** a PPS time reference.
 - **Link:** Strictly **receive-only** from GPS TX to Mega RX1. No UBX or NMEA commands are sent to the receiver.
-- **No direct ADS-B:** Air traffic (OpenSky) is planned for a later release via internet API.
+- **Privacy:** `Privacy` switch rounds displayed coordinates to 1 decimal place (~11 km) and hides scatter plots; `/api/export/json` defaults to `privacy_mode=true`; `recordings/`, `cache/`, `*.nmea`, `*.sqlite`, and `.env` are git-ignored.
 
-## Privacy
-
-- **Toolbar `Privacy` switch:** Rounds displayed coordinates to 1 decimal place (~11 km) and hides scatter plots in the UI.
-- **Exports & local data:** `/api/export/json` defaults to `privacy_mode=true`; `/api/export/csv` exports satellite telemetry only. `recordings/`, `cache/`, `*.nmea`, `*.sqlite`, and `.env` are git-ignored.
+---
 
 ## Roadmap
 
@@ -96,6 +174,8 @@ In the onboarding sheet (or **Settings**), enter a city-level observer location 
 - **Phase 2 ("Orbital" — `v0.2.0`):** CelesTrak GP propagation (`skyfield`), ghost satellites, obstruction sky-mask, ISS passes — Done & verified
 - **Phase 2.5 ("Earth View + Quiet" — `v0.3.x`):** Full-screen Cesium Earth View, LEO/Starlink/GPS layers, Descend to Sky Dome, Quiet design system — Done
 - **Phase 3 (`v0.4+`):** Phone (Android GNSS) import, outdoor NEO-6M fix validation, OpenSky air traffic overlay — Planned
+
+---
 
 ## Credits / Third-party
 
