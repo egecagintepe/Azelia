@@ -1,6 +1,6 @@
 """Tests for StreamFramer, NMEA checksums, [GENESIS]/[SCAN] lines, and binary garbage."""
 
-from azelia.framing import StreamFramer, classify_line, compute_nmea_checksum
+from azelia.framing import StreamFramer, compute_nmea_checksum, frame_record
 
 
 def test_real_capture_lines_classify_with_valid_checksums() -> None:
@@ -13,18 +13,18 @@ def test_real_capture_lines_classify_with_valid_checksums() -> None:
         "$GPGLL,,,,,,V,N*64",
     ]
     for raw in lines:
-        framed = classify_line(raw)
+        framed = frame_record(raw)
         assert framed.kind == "nmea"
         assert framed.checksum_ok is True
         assert framed.sentence_type is not None
 
 
 def test_genesis_and_scan_lines_extracted_without_error() -> None:
-    scan = classify_line("[SCAN] 9600 baud | bytes=412 printable=412 $GP=6")
+    scan = frame_record("[SCAN] 9600 baud | bytes=412 printable=412 $GP=6")
     assert scan.kind == "device"
     assert scan.detected_baud is None
 
-    locked = classify_line("[GENESIS] GPS locked at 9600 baud. Raw NMEA passthrough:")
+    locked = frame_record("[GENESIS] GPS locked at 9600 baud. Raw NMEA passthrough:")
     assert locked.kind == "device"
     assert locked.detected_baud == 9600
 

@@ -168,9 +168,7 @@ class SessionRecorder:
                 ended_utc=r[2],
                 source_badge=r[3],
                 nmea_path=r[4],
-                line_count=(
-                    self._line_count if r[0] == self._active_session_id else r[5]
-                ),
+                line_count=(self._line_count if r[0] == self._active_session_id else r[5]),
             )
             for r in rows
         ]
@@ -224,6 +222,9 @@ def export_snapshot_json(snapshot_dict: dict[str, object], privacy_mode: bool = 
                 for pt in fix["scatter_points"]
                 if isinstance(pt, list) and len(pt) == 2
             ]
+    if privacy_mode:
+        data.pop("recent_nmea", None)
+        data.pop("recent_device", None)
     data["privacy_mode"] = privacy_mode
     return json.dumps(data, indent=2)
 

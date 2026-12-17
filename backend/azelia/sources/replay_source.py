@@ -8,7 +8,7 @@ import time
 from datetime import UTC, datetime
 from pathlib import Path
 
-from azelia.framing import FramedLine, classify_line
+from azelia.framing import FramedLine, frame_record
 from azelia.models import ConnectionState, DataSourceBadge
 from azelia.sources.base import BytesCallback, DataSource, LineCallback, StateCallback
 
@@ -82,7 +82,7 @@ class ReplaySource(DataSource):
                     if not raw_json.strip():
                         continue
                     rec = json.loads(raw_json)
-                    framed = classify_line(str(rec.get("raw", "")))
+                    framed = frame_record(str(rec.get("raw", "")))
                     mono = float(rec["host_mono"]) if rec.get("host_mono") is not None else 0.0
                     utc_raw = rec.get("host_utc")
                     rec_utc: datetime | None = None
@@ -107,7 +107,7 @@ class ReplaySource(DataSource):
         for idx, line in enumerate(raw_lines):
             if not line.strip():
                 continue
-            framed = classify_line(line)
+            framed = frame_record(line)
             # Standard pacing when no timing sidecar exists
             delay = 0.12 if idx > 0 else 0.0
             entries.append((framed, delay, None))

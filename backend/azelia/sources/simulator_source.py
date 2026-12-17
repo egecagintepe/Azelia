@@ -129,7 +129,9 @@ class SimulatorSource(DataSource):
                 sentences = [
                     _nmea(f"GPRMC,{t_str},A,{lat_s},{lat_h},{lon_s},{lon_h},0.12,45.0,{d_str},,,A"),
                     _nmea("GPVTG,45.0,T,,M,0.12,N,0.22,K,A"),
-                    _nmea(f"GPGGA,{t_str},{lat_s},{lat_h},{lon_s},{lon_h},1,06,1.25,{self._base_alt_m:.1f},M,38.2,M,,"),
+                    _nmea(
+                        f"GPGGA,{t_str},{lat_s},{lat_h},{lon_s},{lon_h},1,06,1.25,{self._base_alt_m:.1f},M,38.2,M,,"
+                    ),
                     _nmea("GPGSA,A,3,05,13,15,18,20,24,,,,,,,2.15,1.25,1.75"),
                     _nmea(
                         f"GPGSV,3,1,10,05,42,115,{34 + snr_wiggle},13,68,240,{41 - snr_wiggle},"

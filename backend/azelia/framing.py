@@ -117,3 +117,9 @@ class StreamFramer:
     def reset(self) -> None:
         """Clear any buffered partial line."""
         self._buffer.clear()
+
+
+def frame_record(raw: str) -> FramedLine:
+    """Route a single stored record through the serial byte decoder."""
+    lines = StreamFramer().feed((raw + "\r\n").encode("ascii", errors="replace"))
+    return lines[0] if len(lines) == 1 else FramedLine(kind="error", raw=raw)

@@ -17,7 +17,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from azelia import __version__
-from azelia.framing import FramedLine, classify_line
+from azelia.framing import FramedLine, frame_record
 from azelia.gnss import GnssStateMachine
 from azelia.models import ConnectionState, DataSourceBadge, TelemetrySnapshot
 from azelia.recorder import SessionRecorder, export_satellites_csv, export_snapshot_json
@@ -219,7 +219,7 @@ def create_app(
             # Seed device channel with any [GENESIS]/[SCAN] boot lines already in buffer
             for dev_line in snap.recent_device:
                 rt.recorder.record_line(
-                    classify_line(dev_line.raw),
+                    frame_record(dev_line.raw),
                     datetime.fromisoformat(dev_line.host_utc),
                     dev_line.host_mono,
                 )

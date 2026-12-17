@@ -48,10 +48,7 @@ class GnssTimeInfo(BaseModel):
     pc_utc: str
     offset_ms: float | None = None
     leap_second_warning: bool = True
-    caveat: str = (
-        "NMEA arrival time has ~tens of ms USB+serial latency; "
-        "not a PPS time reference."
-    )
+    caveat: str = "NMEA arrival time has ~tens of ms USB+serial latency; not a PPS time reference."
 
 
 class FixInfo(BaseModel):

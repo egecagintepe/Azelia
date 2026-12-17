@@ -89,7 +89,7 @@ class GnssStateMachine:
     def _reset_fields(self, source_badge: DataSourceBadge) -> None:
         self.source_badge = source_badge
         self.connection_state = ConnectionState.DISCONNECTED
-        self.privacy_mode = False
+        self.privacy_mode = True
         self.port: str | None = None
         self.gps_baud: int | None = None
 
@@ -472,9 +472,7 @@ class GnssStateMachine:
 
         satellites = self._merged_satellites()
         sats_used = sum(1 for s in satellites if s.used)
-        speed_kmh = (
-            round(self._speed_knots * 1.852, 2) if self._speed_knots is not None else None
-        )
+        speed_kmh = round(self._speed_knots * 1.852, 2) if self._speed_knots is not None else None
 
         fix = FixInfo(
             fix_type=self._fix_type,
