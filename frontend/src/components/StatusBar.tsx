@@ -1,113 +1,144 @@
-import type { ConnectionState, DataSourceBadge, PortDescriptor, TelemetrySnapshot } from "../types";
+import { ChevronDown, SunMoon } from "lucide-react";
+import type { ThemeChoice } from "../theme/theme";
+import type { PortDescriptor, TelemetrySnapshot } from "../types";
+import { DropdownMenu, Popover, SegmentedControl, SourceBadge, Switch } from "./ui/QuietUI";
 
 interface Props {
   snapshot: TelemetrySnapshot;
   wsConnected: boolean;
+  hasObserver: boolean;
   ports: PortDescriptor[];
   onSwitchSource: (mode: "serial" | "simulator", port?: string) => void;
-  onTogglePrivacy: (enabled: boolean) => void;
+  onTogglePrivacy: (privacy: boolean) => void;
+  theme?: ThemeChoice;
+  onThemeChange?: (t: ThemeChoice) => void;
 }
 
-function sourceBadgeClass(badge: DataSourceBadge): string {
-  switch (badge) {
-    case "LOCAL HARDWARE":
-      return "badge badge-hw";
-    case "SIMULATED":
-      return "badge badge-sim";
-    case "REPLAY":
-      return "badge badge-replay";
-    default:
-      return "badge badge-muted";
-  }
+function sourceLabel(badge: string): { text: string; tone: "success" | "warning" | "info" } {
+  if (badge === "LOCAL HARDWARE") return { text: "Local hardware", tone: "success" };
+  if (badge === "REPLAY") return { text: "Replay", tone: "info" };
+  return { text: "Simulated", tone: "warning" };
 }
 
-function connBadgeClass(state: ConnectionState): string {
-  switch (state) {
-    case "3D FIX":
-    case "2D FIX":
-      return "badge badge-hw";
-    case "NMEA OK / NO FIX":
-    case "CONNECTED / NO DATA":
-      return "badge badge-warn";
-    case "DISCONNECTED":
-    case "PORT NOT FOUND":
-      return "badge badge-bad";
+function connLabel(
+  snapshot: TelemetrySnapshot,
+  wsConnected: boolean,
+  hasObserver: boolean,
+): {
+  text: string;
+  tone: "success" | "warning" | "error" | "neutral";
+} {
+  if (!wsConnected) return { text: "Reconnecting", tone: "warning" };
+  if (snapshot.source_badge === "SIMULATED" && !hasObserver) {
+    return { text: "Simulator idle — no observer", tone: "warning" };
   }
+  const state = snapshot.connection_state;
+  if (state === "3D FIX") return { text: "3D fix", tone: "success" };
+  if (state === "2D FIX") return { text: "2D fix", tone: "warning" };
+  if (state === "NMEA OK / NO FIX") return { text: "No fix", tone: "warning" };
+  if (
+    state === "CONNECTED / NO DATA" ||
+    (snapshot.stats.lines_per_s === 0 && snapshot.stats.uptime_s > 3)
+  ) {
+    return { text: "Connected · No data", tone: "warning" };
+  }
+  if (state === "DISCONNECTED") return { text: "Disconnected", tone: "error" };
+  return { text: "Connected", tone: "neutral" };
 }
 
 export function StatusBar({
   snapshot,
   wsConnected,
+  hasObserver,
   ports,
   onSwitchSource,
   onTogglePrivacy,
+  theme = "system",
+  onThemeChange,
 }: Props) {
-  const { stats, connection_state, source_badge, recording, privacy_mode } = snapshot;
+  const src = sourceLabel(snapshot.source_badge);
+  const conn = connLabel(snapshot, wsConnected, hasObserver);
+  const { stats } = snapshot;
+  const isNonLive = snapshot.source_badge === "SIMULATED" || snapshot.source_badge === "REPLAY";
+
+  const sourceMenuItems = [
+    { label: "Serial (Auto CH340)", onSelect: () => onSwitchSource("serial") },
+    ...ports.map((p) => ({
+      label: p.device,
+      detail: p.is_ch340 ? "CH340" : undefined,
+      onSelect: () => onSwitchSource("serial", p.device),
+    })),
+    { label: "Simulator", detail: "Simulated", onSelect: () => onSwitchSource("simulator") },
+  ];
 
   return (
-    <header className="status-bar">
-      <div className="status-group">
-        <span className={sourceBadgeClass(source_badge)}>{source_badge}</span>
-        <span className={connBadgeClass(connection_state)}>{connection_state}</span>
-        {recording && <span className="badge badge-bad">● REC</span>}
-        {!wsConnected && <span className="badge badge-bad">WS OFFLINE</span>}
+    <header className="q-toolbar">
+      <div className="q-toolbar-group">
+        <SourceBadge label={src.text} tone={src.tone} />
+        <SourceBadge label={conn.text} tone={conn.tone} />
+        <span className="q-toolbar-meta tnum">
+          {stats.port || "—"} · {stats.lines_per_s.toFixed(1)} lines/s
+        </span>
+        {isNonLive && (
+          <span className="q-toolbar-inline-notice">
+            <span>Non-live stream</span>
+            <button
+              type="button"
+              className="q-inline-action"
+              onClick={() => onSwitchSource("serial")}
+            >
+              Return to hardware
+            </button>
+          </span>
+        )}
       </div>
 
-      <div className="status-group">
-        <span className="metric-chip">
-          PORT <strong>{stats.port ?? "—"}</strong>
-        </span>
-        <span className="metric-chip">
-          GPS BAUD <strong>{stats.gps_baud ?? "—"}</strong>
-        </span>
-        <span className="metric-chip">
-          UPTIME <strong>{stats.uptime_s.toFixed(0)}s</strong>
-        </span>
-        <span className="metric-chip">
-          RATE <strong>{stats.lines_per_s.toFixed(1)} L/s</strong>
-        </span>
-        <span className="metric-chip">
-          CSUM ERR{" "}
-          <strong style={{ color: stats.checksum_errors > 0 ? "var(--bad)" : undefined }}>
-            {stats.checksum_errors}
-          </strong>
-        </span>
-      </div>
+      <div className="q-toolbar-group">
+        <label className="q-toolbar-toggle">
+          <span>Privacy</span>
+          <Switch
+            checked={snapshot.privacy_mode}
+            onCheckedChange={onTogglePrivacy}
+            ariaLabel="Privacy mode"
+          />
+        </label>
 
-      <div className="status-group">
-        <button
-          type="button"
-          className={privacy_mode ? "active" : ""}
-          onClick={() => onTogglePrivacy(!privacy_mode)}
-          title="Mask/round coordinates in UI and exports"
-        >
-          {privacy_mode ? "Privacy: ON" : "Privacy: OFF"}
-        </button>
-
-        <select
-          aria-label="Serial port"
-          value=""
-          onChange={(e) => {
-            if (e.target.value === "__SIM__") {
-              onSwitchSource("simulator");
-            } else if (e.target.value === "__AUTO__") {
-              onSwitchSource("serial");
-            } else if (e.target.value) {
-              onSwitchSource("serial", e.target.value);
+        {onThemeChange && (
+          <Popover
+            trigger={
+              <button type="button" className="q-btn" aria-label="Appearance">
+                <SunMoon size={15} strokeWidth={1.75} />
+              </button>
             }
-          }}
-        >
-          <option value="" disabled>
-            Switch Source...
-          </option>
-          <option value="__AUTO__">Serial (Auto CH340)</option>
-          {ports.map((p) => (
-            <option key={p.device} value={p.device}>
-              {p.device} {p.is_ch340 ? "(CH340)" : ""}
-            </option>
-          ))}
-          <option value="__SIM__">Simulator (SIMULATED)</option>
-        </select>
+          >
+            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+              <span style={{ fontSize: 12, color: "var(--ink-secondary)", fontWeight: 500 }}>
+                Appearance
+              </span>
+              <SegmentedControl
+                ariaLabel="Theme"
+                value={theme}
+                onValueChange={onThemeChange}
+                options={[
+                  { value: "system", label: "System" },
+                  { value: "light", label: "Light" },
+                  { value: "dark", label: "Dark" },
+                  { value: "oled", label: "OLED" },
+                ]}
+              />
+            </div>
+          </Popover>
+        )}
+
+        <DropdownMenu
+          items={sourceMenuItems}
+          trigger={
+            <button type="button" className="q-btn" aria-label="Switch data source">
+              <span>Source</span>
+              <ChevronDown size={14} strokeWidth={1.75} />
+            </button>
+          }
+        />
       </div>
     </header>
   );

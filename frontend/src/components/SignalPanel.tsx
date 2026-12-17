@@ -33,19 +33,28 @@ export function SignalPanel({ satellites, snrHistory, sourceBadge }: Props) {
         y: { range: [0, 55] },
       },
       axes: [
-        { stroke: "#64748b", grid: { stroke: "#142033" }, font: "10px monospace" },
-        { stroke: "#64748b", grid: { stroke: "#142033" }, font: "10px monospace", size: 32 },
+        {
+          stroke: "#8e8e93",
+          grid: { stroke: "rgba(128,128,128,0.16)" },
+          font: "11px Inter, sans-serif",
+        },
+        {
+          stroke: "#8e8e93",
+          grid: { stroke: "rgba(128,128,128,0.16)" },
+          font: "11px Inter, sans-serif",
+          size: 32,
+        },
       ],
       series: [
         {},
         {
           label: "Avg SNR",
-          stroke: "#38bdf8",
+          stroke: "#0a84ff",
           width: 2,
         },
         {
           label: "Max SNR",
-          stroke: "#22c55e",
+          stroke: "#30d158",
           width: 1.5,
           dash: [4, 3],
         },

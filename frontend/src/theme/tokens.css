@@ -1,18 +1,131 @@
 :root {
-  --base: #070c14;
-  --surface: #0e1724;
-  --edge: #233346;
-  --ink: #edf4ff;
-  --muted: #9eafc5;
-  --aqua: #62e7d2;
-  --amber: #ffcc80;
-  --iris: #b9acff;
-  --bad: #ff9299;
-  --mono: "Cascadia Mono", Consolas, monospace;
-  --small: 11px;
-  --body: 13px;
-  --title: 22px;
-  --gap: 16px;
-  --radius: 16px;
-  --shadow: 0 16px 36px #02051033;
+  /* Typography */
+  --font-sans: "Inter Variable", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "Cascadia Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
+
+  --text-large-title: 34px;
+  --text-title-1: 28px;
+  --text-title-2: 22px;
+  --text-title-3: 20px;
+  --text-headline: 17px;
+  --text-body: 15px;
+  --text-callout: 14px;
+  --text-footnote: 13px;
+  --text-caption: 12px;
+
+  /* 8pt Grid & Radii */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-pill: 9999px;
+
+  /* Default Dark tokens (overridden by data-theme) */
+  --bg: #1c1c1e;
+  --bg-grouped: #1c1c1e;
+  --surface: #2c2c2e;
+  --surface-secondary: #3a3a3c;
+  --glass: rgba(28, 28, 30, 0.78);
+  --glass-fallback: #1c1c1e;
+  --hairline: rgba(255, 255, 255, 0.1);
+  --ink: #f5f5f7;
+  --ink-secondary: #aeaeb2;
+  --ink-tertiary: #8e8e93;
+  --shadow-card: none;
+
+  /* Single Accent (default: System Blue) */
+  --accent: #0a84ff;
+  --accent-tint: rgba(10, 132, 255, 0.16);
+  --accent-ink: #ffffff;
+
+  /* Semantic Status Colours (iOS system palette) */
+  --status-success: #30d158;
+  --status-success-tint: rgba(48, 209, 88, 0.16);
+  --status-warning: #ff9f0a;
+  --status-warning-tint: rgba(255, 159, 10, 0.16);
+  --status-error: #ff453a;
+  --status-error-tint: rgba(255, 69, 58, 0.16);
+  --status-info: #0a84ff;
+  --status-info-tint: rgba(10, 132, 255, 0.16);
+
+  /* Legacy aliases kept for untouched secondary pages until Phase 2 conversion */
+  --base: var(--bg);
+  --edge: var(--hairline);
+  --muted: var(--ink-secondary);
+  --aqua: var(--accent);
+  --amber: var(--status-warning);
+  --iris: var(--ink-secondary);
+  --bad: var(--status-error);
+  --mono: var(--font-mono);
+  --small: var(--text-caption);
+  --body: var(--text-footnote);
+  --title: var(--text-title-2);
+  --gap: var(--space-4);
+  --radius: var(--radius-lg);
+  --shadow: var(--shadow-card);
+}
+
+:root[data-theme="light"] {
+  --bg: #f2f2f7;
+  --bg-grouped: #f2f2f7;
+  --surface: #ffffff;
+  --surface-secondary: #e5e5ea;
+  --glass: rgba(255, 255, 255, 0.78);
+  --glass-fallback: #ffffff;
+  --hairline: rgba(0, 0, 0, 0.08);
+  --ink: #1c1c1e;
+  --ink-secondary: #636366;
+  --ink-tertiary: #8e8e93;
+  --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04);
+
+  --accent: #007aff;
+  --accent-tint: rgba(0, 122, 255, 0.12);
+  --status-success: #248a3d;
+  --status-success-tint: rgba(36, 138, 61, 0.12);
+  --status-warning: #c93400;
+  --status-warning-tint: rgba(255, 149, 0, 0.14);
+  --status-error: #d70015;
+  --status-error-tint: rgba(255, 59, 48, 0.12);
+  --status-info: #007aff;
+  --status-info-tint: rgba(0, 122, 255, 0.12);
+}
+
+:root[data-theme="dark"] {
+  --bg: #1c1c1e;
+  --bg-grouped: #1c1c1e;
+  --surface: #2c2c2e;
+  --surface-secondary: #3a3a3c;
+  --glass: rgba(28, 28, 30, 0.78);
+  --glass-fallback: #1c1c1e;
+  --hairline: rgba(255, 255, 255, 0.1);
+  --ink: #f5f5f7;
+  --ink-secondary: #aeaeb2;
+  --ink-tertiary: #8e8e93;
+  --shadow-card: none;
+}
+
+:root[data-theme="oled"] {
+  --bg: #000000;
+  --bg-grouped: #000000;
+  --surface: #0b0b0c;
+  --surface-secondary: #1c1c1e;
+  --glass: rgba(11, 11, 12, 0.8);
+  --glass-fallback: #0b0b0c;
+  --hairline: rgba(255, 255, 255, 0.08);
+  --ink: #f5f5f7;
+  --ink-secondary: #a1a1a6;
+  --ink-tertiary: #6e6e73;
+  --shadow-card: none;
+}
+
+.tnum {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
 }

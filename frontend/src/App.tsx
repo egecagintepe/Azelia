@@ -1,8 +1,26 @@
 import { useCallback, useEffect, useState } from "react";
-import { Mission, Gnss, Space, Diagnostics, Settings } from "./components/Pages";
+import { MotionConfig } from "motion/react";
+import {
+  Activity,
+  Disc,
+  Globe,
+  Orbit as OrbitIcon,
+  Palette,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Plane,
+  Satellite,
+  Settings as SettingsIcon,
+} from "lucide-react";
+import { Gnss, Space, Diagnostics } from "./components/Pages";
+import { EarthView } from "./components/EarthView";
+import { DesignGallery } from "./components/DesignGallery";
+import { SettingsQuiet } from "./components/SettingsQuiet";
+import { useTheme } from "./theme/theme";
 import { empty, type Orbit, utc } from "./orbit";
 import { SessionControls } from "./components/SessionControls";
 import { StatusBar } from "./components/StatusBar";
+import { Tooltip } from "./components/ui/QuietUI";
 import type { PortDescriptor, SessionSummary, TelemetrySnapshot } from "./types";
 
 const INITIAL_SNAPSHOT: TelemetrySnapshot = {
@@ -151,9 +169,28 @@ export function App() {
     });
   };
 
-  const isNonLive = snapshot.source_badge === "SIMULATED" || snapshot.source_badge === "REPLAY";
-
-  const [page, go] = useState("Mission Control");
+  const [page, setPage] = useState(() =>
+    typeof window !== "undefined" && window.location.pathname === "/design"
+      ? "Design"
+      : "Mission Control",
+  );
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const { choice: theme, setChoice: setTheme, accent, setAccent } = useTheme();
+  const go = (next: string) => {
+    setPage(next);
+    if (typeof window !== "undefined") {
+      const target = next === "Design" ? "/design" : "/";
+      if (window.location.pathname !== target) {
+        window.history.pushState(null, "", target);
+      }
+    }
+  };
+  useEffect(() => {
+    const onPop = () =>
+      setPage(window.location.pathname === "/design" ? "Design" : "Mission Control");
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
   const [o, update] = useState<Orbit>(empty);
   useEffect(() => {
     let dead = false;
@@ -174,119 +211,130 @@ export function App() {
     };
   }, []);
   const s = snapshot;
-  const paths = [
-    "M3 19a9 9 0 0 1 18 0H3Zm9 0 5-8M12 5V2M2 8l2 2m18-2-2 2",
-    "M3 11a10 10 0 0 0 10 10L3 11Zm5 5 7-7m-2-5a7 7 0 0 1 7 7M13 1a10 10 0 0 1 10 10M6 19l-2 3h11",
-    "M5 12a7 7 0 1 0 14 0 7 7 0 1 0-14 0M5 11C-9 24 23 14 22 6Q22 4 18 5",
-    "M3 5h18v14H3zM3 12h18M7 9h2m-2 7h2",
-    "M1 12h6l3-9 4 18 3-9h6",
-    "M4 7h16M4 17h16M8 4v6m8 4v6",
-    "M2 13l9-4V3a1 1 0 0 1 2 0v6l9 4v2l-9-2v6l3 2H8l3-2v-6l-9 2z",
+  const showDesign =
+    Boolean((import.meta as unknown as { env?: { DEV?: boolean } }).env?.DEV) ||
+    (typeof window !== "undefined" && window.location.pathname === "/design");
+  const navItems = [
+    { id: "Mission Control", label: "Mission Control", icon: Globe, disabled: false },
+    { id: "GNSS", label: "GNSS", icon: Satellite, disabled: false },
+    { id: "Space", label: "Space", icon: OrbitIcon, disabled: false },
+    { id: "Blackbox", label: "Blackbox", icon: Disc, disabled: false },
+    { id: "Diagnostics", label: "Diagnostics", icon: Activity, disabled: false },
+    { id: "Settings", label: "Settings", icon: SettingsIcon, disabled: false },
+    ...(showDesign ? [{ id: "Design", label: "Design", icon: Palette, disabled: false }] : []),
+    { id: "Air Traffic", label: "Air Traffic", icon: Plane, disabled: true },
   ];
   return (
-    <div className="shell">
-      <aside>
-        <div className="logo">
-          <svg viewBox="0 0 40 40" width="38" fill="none" stroke="currentColor" strokeWidth="2.6">
-            <path d="M4 34 20 5l15 29M12 29 27 20" />
-            <ellipse
-              cx="20"
-              cy="24"
-              rx="21"
-              ry="5"
-              transform="rotate(-28 20 24)"
-              strokeWidth="1.3"
-            />
-            <circle cx="33" cy="13" r="3" fill="currentColor" />
-          </svg>
-          Azelia
-        </div>
-        <small>OBSERVATORY</small>
-        {[
-          "Mission Control",
-          "GNSS",
-          "Space",
-          "Blackbox",
-          "Diagnostics",
-          "Settings",
-          "Air Traffic",
-        ].map((v, i) => (
-          <button
-            key={v}
-            disabled={i === 6}
-            className={page === v ? "current" : ""}
-            onClick={() => go(v)}
-          >
-            <svg
-              width="19"
-              height="19"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.7"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d={paths[i]} />
-            </svg>
-            <span>
-              {v}
-              {i === 6 && <small>Coming soon</small>}
-            </span>
-          </button>
-        ))}
-        <footer>
-          AZ / EL 0.2
-          <br />
-          Personal observatory
-        </footer>
-      </aside>
-      <main>
-        <div className="heading">
-          <h1>{page}</h1>
-          <div className="observer">
-            Observer <b>{o.source}</b>{" "}
-            {o.observer &&
-              [o.observer.lat, o.observer.lon]
-                .map((v) => v.toFixed(s.privacy_mode ? 1 : 5))
-                .join(" / ")}{" "}
+    <MotionConfig reducedMotion="user">
+      <div className={`shell ${sidebarCollapsed ? "shell-collapsed" : ""}`}>
+        <aside className={sidebarCollapsed ? "collapsed" : ""}>
+          <div className="q-sidebar-head">
+            <div className="logo">
+              <Globe size={20} strokeWidth={1.75} />
+              {!sidebarCollapsed && <span>Azelia</span>}
+            </div>
+            <Tooltip content={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}>
+              <button
+                type="button"
+                className="q-icon-btn"
+                onClick={() => setSidebarCollapsed((v) => !v)}
+                aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+              >
+                {sidebarCollapsed ? (
+                  <PanelLeftOpen size={15} strokeWidth={1.75} />
+                ) : (
+                  <PanelLeftClose size={15} strokeWidth={1.75} />
+                )}
+              </button>
+            </Tooltip>
           </div>
-          <b>{utc(s.time.pc_utc)} UTC</b>
-        </div>
-        <StatusBar
-          snapshot={s}
-          wsConnected={wsConnected}
-          ports={ports}
-          onSwitchSource={handleSwitchSource}
-          onTogglePrivacy={handleTogglePrivacy}
-        />
-        {isNonLive && (
-          <div className="banner">
-            {s.source_badge} · Non-live stream{" "}
-            <button onClick={() => handleSwitchSource("serial")}>Return to hardware</button>
-          </div>
-        )}
-        {page === "Mission Control" && <Mission s={s} o={o} />}
-        {page === "GNSS" && <Gnss s={s} o={o} sessions={sessions} />}
-        {page === "Space" && <Space o={o} />}
-        {page === "Diagnostics" && <Diagnostics s={s} o={o} />}
-        {page === "Settings" && <Settings o={o} />}
-        {page === "Blackbox" && (
-          <SessionControls
-            recording={s.recording}
-            recordingSessionId={s.recording_session_id}
-            sourceBadge={s.source_badge}
-            replaySpeed={s.replay_speed}
-            replayProgress={s.replay_progress}
-            sessions={sessions}
-            onStartRecording={handleStartRecording}
-            onStopRecording={handleStopRecording}
-            onReplaySession={handleReplaySession}
-            onSetReplaySpeed={handleSetReplaySpeed}
+          {!sidebarCollapsed && <small className="q-sidebar-section">Observatory</small>}
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            return (
+              <button
+                key={item.id}
+                disabled={item.disabled}
+                className={page === item.id ? "current" : ""}
+                onClick={() => go(item.id)}
+                title={item.label}
+              >
+                <Icon size={18} strokeWidth={1.75} />
+                {!sidebarCollapsed && (
+                  <span>
+                    {item.label}
+                    {item.disabled && <small>Coming soon</small>}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+          {!sidebarCollapsed && <footer>Azelia · Personal observatory</footer>}
+        </aside>
+        <main className={page === "Mission Control" ? "earth-main" : ""}>
+          {page !== "Mission Control" && page !== "Settings" && page !== "Design" && (
+            <div className="heading">
+              <h1>{page}</h1>
+              <div className="observer tnum">
+                Observer <b>{o.source}</b>{" "}
+                {o.observer &&
+                  [o.observer.lat, o.observer.lon]
+                    .map((v) => v.toFixed(s.privacy_mode ? 1 : 5))
+                    .join(" / ")}{" "}
+              </div>
+              <b className="tnum">{utc(s.time.pc_utc)} UTC</b>
+            </div>
+          )}
+          <StatusBar
+            snapshot={s}
+            wsConnected={wsConnected}
+            hasObserver={Boolean(o.observer)}
+            ports={ports}
+            onSwitchSource={handleSwitchSource}
+            onTogglePrivacy={handleTogglePrivacy}
+            theme={theme}
+            onThemeChange={setTheme}
           />
-        )}
-      </main>
-    </div>
+          {page === "Mission Control" && <EarthView s={s} o={o} />}
+          {page === "GNSS" && <Gnss s={s} o={o} sessions={sessions} />}
+          {page === "Space" && <Space o={o} />}
+          {page === "Diagnostics" && <Diagnostics s={s} o={o} />}
+          {page === "Settings" && (
+            <SettingsQuiet
+              s={s}
+              o={o}
+              theme={theme}
+              onThemeChange={setTheme}
+              accent={accent}
+              onAccentChange={setAccent}
+              onTogglePrivacy={handleTogglePrivacy}
+            />
+          )}
+          {page === "Design" && (
+            <DesignGallery
+              theme={theme}
+              onThemeChange={setTheme}
+              accent={accent}
+              onAccentChange={setAccent}
+            />
+          )}
+          {page === "Blackbox" && (
+            <SessionControls
+              recording={s.recording}
+              recordingSessionId={s.recording_session_id}
+              sourceBadge={s.source_badge}
+              replaySpeed={s.replay_speed}
+              replayProgress={s.replay_progress}
+              sessions={sessions}
+              onStartRecording={handleStartRecording}
+              onStopRecording={handleStopRecording}
+              onReplaySession={handleReplaySession}
+              onSetReplaySpeed={handleSetReplaySpeed}
+            />
+          )}
+        </main>
+      </div>
+    </MotionConfig>
   );
 }
 export default App;

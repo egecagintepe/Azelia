@@ -7,8 +7,20 @@ import { SignalPanel } from "./SignalPanel";
 import { SkyDome } from "./SkyDome";
 import { RawConsole } from "./RawConsole";
 import { Globe } from "./Globe";
+import { SourceBadge } from "./ui/QuietUI";
 
 type Props = { s: TelemetrySnapshot; o: Orbit };
+function badgeInfo(source: string): {
+  label: string;
+  tone: "success" | "warning" | "info" | "neutral";
+} {
+  if (source === "LOCAL HARDWARE") return { label: "Local hardware", tone: "success" };
+  if (source === "SIMULATED") return { label: "Simulated", tone: "warning" };
+  if (source === "REPLAY") return { label: "Replay", tone: "info" };
+  if (source === "ORBITAL CALCULATION") return { label: "Orbital calculation", tone: "neutral" };
+  if (source === "INTERNET API") return { label: "Internet API", tone: "neutral" };
+  return { label: source, tone: "neutral" };
+}
 export function Card({
   name,
   source,
@@ -18,17 +30,18 @@ export function Card({
   source: string;
   children: ReactNode;
 }) {
+  const b = badgeInfo(source);
   return (
     <section className="panel">
       <div className="panel-header">
         <span className="panel-title">{name}</span>
-        <span className="badge">{source}</span>
+        <SourceBadge label={b.label} tone={b.tone} />
       </div>
       {children}
     </section>
   );
 }
-const calc = "ORBITAL CALCULATION";
+const calc = "Orbital calculation";
 function Passes({ o, full = false }: { o: Orbit; full?: boolean }) {
   const list = o.passes?.filter((p) => Date.parse(p.rise) > Date.now()) ?? [];
   const next = list[0];
@@ -181,7 +194,7 @@ export function Gnss({ s, o, sessions }: Props & { sessions: SessionSummary[] })
                         {angle(r?.azimuth)} / {angle(r?.elevation)}
                       </td>
                       <td>
-                        {g && r?.azimuth != null && r.elevation != null
+                        {g?.az != null && g.el != null && r?.azimuth != null && r.elevation != null
                           ? angle(delta(r.azimuth, g.az)) + " / " + angle(r.elevation - g.el)
                           : "—"}
                       </td>
@@ -193,7 +206,7 @@ export function Gnss({ s, o, sessions }: Props & { sessions: SessionSummary[] })
                             ? r.used
                               ? "Yes · used"
                               : "Yes"
-                            : g && g.el > 10
+                            : g?.el != null && g.el > 10
                               ? "No · possibly obstructed"
                               : "No"}
                       </td>
@@ -368,9 +381,9 @@ export function Space({ o }: { o: Orbit }) {
 }
 function Cache({ o }: { o: Orbit }) {
   return (
-    <Card name="CelesTrak GP" source="INTERNET API">
+    <Card name="CelesTrak GP" source="Internet API">
       <p>{o.status}</p>
-      <p>
+      <p className="tnum">
         Cache age · GPS {age(o.gps_at)} / ISS {age(o.iss_at)}
       </p>
     </Card>
@@ -381,7 +394,8 @@ export function Diagnostics({ s, o }: Props) {
     <div className="stack">
       <Health s={s} o={o} />
       <p>
-        {s.source_badge} · {s.privacy_mode ? "Position sentences hidden" : "Raw stream"}
+        {badgeInfo(s.source_badge).label} ·{" "}
+        {s.privacy_mode ? "Position sentences hidden" : "Raw stream"}
       </p>
       <RawConsole
         key={String(s.privacy_mode) + s.source_badge}

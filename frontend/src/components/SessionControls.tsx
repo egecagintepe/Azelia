@@ -1,5 +1,7 @@
 import { useState } from "react";
+import { Circle, Download, Play, Square } from "lucide-react";
 import type { DataSourceBadge, SessionSummary } from "../types";
+import { ListGroup, ListRow, SegmentedControl, Slider, SourceBadge } from "./ui/QuietUI";
 
 interface Props {
   recording: boolean;
@@ -30,15 +32,18 @@ export function SessionControls({
   const [seek, scrub] = useState<number | null>(null);
   const activeSpeed = sourceBadge === "REPLAY" ? replaySpeed : selectedSpeed;
 
-  async function jump() {
-    if (seek != null)
+  async function jump(fraction?: number) {
+    const val = fraction ?? seek;
+    if (val != null) {
       await fetch("/api/replay/seek", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ fraction: seek }),
+        body: JSON.stringify({ fraction: val }),
       });
+    }
     scrub(null);
   }
+
   const handleSpeedClick = (spd: number) => {
     setSelectedSpeed(spd);
     if (sourceBadge === "REPLAY") {
@@ -47,110 +52,111 @@ export function SessionControls({
   };
 
   return (
-    <section className="panel">
-      <div className="panel-header">
-        <span className="panel-title">Sessions & Export</span>
-        <div style={{ display: "flex", gap: "6px" }}>
-          <a href="/api/export/json?privacy_mode=true" download="azelia_snapshot.json">
-            <button type="button">Export JSON</button>
-          </a>
-          <a href="/api/export/csv" download="azelia_satellites.csv">
-            <button type="button">Export CSV</button>
-          </a>
-        </div>
-      </div>
-
-      <div style={{ display: "flex", gap: "8px", alignItems: "center", flexWrap: "wrap" }}>
-        {recording ? (
-          <button type="button" className="rec-active" onClick={onStopRecording}>
-            ■ Stop Recording ({recordingSessionId})
-          </button>
-        ) : (
-          <button type="button" onClick={onStartRecording}>
-            ● Start Recording
-          </button>
-        )}
-
-        <div style={{ display: "flex", gap: "4px", alignItems: "center" }}>
-          <span style={{ fontSize: "11px", color: "var(--muted)" }}>Speed:</span>
-          {[1, 5, 20].map((spd) => (
-            <button
-              key={spd}
-              type="button"
-              className={activeSpeed === spd ? "active" : ""}
-              onClick={() => handleSpeedClick(spd)}
-            >
-              {spd}×
-            </button>
-          ))}
-          {sourceBadge === "REPLAY" && replayProgress !== null && (
-            <span className="mono" style={{ fontSize: "11px", color: "var(--replay)" }}>
-              {(replayProgress * 100).toFixed(0)}%
-            </span>
-          )}
-        </div>
-      </div>
-
-      {sourceBadge === "REPLAY" && (
-        <input
-          type="range"
-          min={0}
-          max={1}
-          step={0.001}
-          aria-label="Replay position"
-          disabled={recording}
-          value={seek ?? replayProgress ?? 0}
-          onChange={(e) => scrub(+e.target.value)}
-          onBlur={() => scrub(null)}
-          onPointerUp={jump}
-          onKeyUp={jump}
-        />
-      )}
-      <div
-        style={{
-          maxHeight: "60vh",
-          overflowY: "auto",
-          display: "flex",
-          flexDirection: "column",
-          gap: "4px",
-        }}
-      >
-        {sessions.length === 0 ? (
-          <div style={{ color: "var(--muted)", fontSize: "12px" }}>No recorded sessions yet.</div>
-        ) : (
-          sessions.map((s) => (
-            <div
-              key={s.session_id}
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                fontSize: "11px",
-                padding: "3px 6px",
-                background: "#080d16",
-                borderRadius: "4px",
-              }}
-            >
-              <span className="mono">
-                {s.source_badge} · {s.session_id} ({s.line_count} lines)
-                <br />
-                {s.ended_utc
-                  ? Math.round((Date.parse(s.ended_utc) - Date.parse(s.started_utc)) / 1000) + " s"
-                  : "Open"}{" "}
-                · Max SV {s.max_sats ?? "—"} · Fix {s.fixed == null ? "—" : s.fixed ? "Yes" : "No"}{" "}
-                · TTFF {s.ttff ?? "—"} s
-              </span>
-              <button
-                type="button"
-                disabled={!s.ended_utc || recording}
-                onClick={() => onReplaySession(s.nmea_path, activeSpeed)}
-              >
-                Replay {activeSpeed}×
-              </button>
+    <div className="q-settings-stack">
+      <ListGroup title="Recorder & export">
+        <ListRow
+          label={recording ? `Recording ${recordingSessionId}` : "Session recorder"}
+          detail="Save raw NMEA and parsed state to local recordings/"
+          trailing={
+            <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+              {recording ? (
+                <button type="button" className="q-btn rec-active" onClick={onStopRecording}>
+                  <Square size={14} strokeWidth={1.75} />
+                  <span>Stop</span>
+                </button>
+              ) : (
+                <button type="button" className="q-btn q-btn-primary" onClick={onStartRecording}>
+                  <Circle size={14} strokeWidth={1.75} />
+                  <span>Record</span>
+                </button>
+              )}
+              <a href="/api/export/json?privacy_mode=true" download="azelia_snapshot.json">
+                <button type="button" className="q-btn">
+                  <Download size={14} strokeWidth={1.75} />
+                  <span>JSON</span>
+                </button>
+              </a>
+              <a href="/api/export/csv" download="azelia_satellites.csv">
+                <button type="button" className="q-btn">
+                  <Download size={14} strokeWidth={1.75} />
+                  <span>CSV</span>
+                </button>
+              </a>
             </div>
-          ))
+          }
+        />
+        <ListRow
+          label="Replay speed"
+          trailing={
+            <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+              <SegmentedControl
+                ariaLabel="Replay speed"
+                value={String(activeSpeed)}
+                onValueChange={(v) => handleSpeedClick(Number(v))}
+                options={[
+                  { value: "1", label: "1×" },
+                  { value: "5", label: "5×" },
+                  { value: "20", label: "20×" },
+                ]}
+              />
+              {sourceBadge === "REPLAY" && replayProgress !== null && (
+                <SourceBadge label={`${(replayProgress * 100).toFixed(0)}%`} tone="info" />
+              )}
+            </div>
+          }
+        />
+        {sourceBadge === "REPLAY" && !recording && (
+          <div style={{ padding: "12px 16px" }}>
+            <Slider
+              ariaLabel="Replay position"
+              min={0}
+              max={1}
+              step={0.005}
+              value={[seek ?? replayProgress ?? 0]}
+              onValueChange={(v) => {
+                scrub(v[0]);
+                void jump(v[0]);
+              }}
+            />
+          </div>
         )}
-      </div>
-    </section>
+      </ListGroup>
+
+      <ListGroup title="Recorded sessions">
+        {sessions.length === 0 ? (
+          <ListRow label="No recorded sessions yet" />
+        ) : (
+          sessions.map((s) => {
+            const dur = s.ended_utc
+              ? `${Math.round((Date.parse(s.ended_utc) - Date.parse(s.started_utc)) / 1000)} s`
+              : "Open";
+            return (
+              <ListRow
+                key={s.session_id}
+                label={s.session_id}
+                detail={`${dur} · ${s.line_count} lines · Max SV ${s.max_sats ?? "—"} · Fix ${s.fixed == null ? "—" : s.fixed ? "Yes" : "No"} · TTFF ${s.ttff ?? "—"} s`}
+                trailing={
+                  <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                    <SourceBadge
+                      label={s.source_badge === "LOCAL HARDWARE" ? "Local hardware" : "Simulated"}
+                      tone={s.source_badge === "LOCAL HARDWARE" ? "success" : "warning"}
+                    />
+                    <button
+                      type="button"
+                      className="q-btn"
+                      disabled={!s.ended_utc || recording}
+                      onClick={() => onReplaySession(s.nmea_path, activeSpeed)}
+                    >
+                      <Play size={13} strokeWidth={1.75} />
+                      <span>Replay {activeSpeed}×</span>
+                    </button>
+                  </div>
+                }
+              />
+            );
+          })
+        )}
+      </ListGroup>
+    </div>
   );
 }

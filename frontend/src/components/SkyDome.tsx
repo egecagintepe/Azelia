@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { angle, delta, id, utc, type Orbit } from "../orbit";
 import type { TelemetrySnapshot } from "../types";
+import { SourceBadge } from "./ui/QuietUI";
 
 const rad = Math.PI / 180;
 function xy(az: number, el: number) {
@@ -83,7 +84,14 @@ export function SkyDome({ s, o }: { s: TelemetrySnapshot; o: Orbit }) {
   const [tilt, tilting] = useState(false);
   const [probe, measure] = useState<number[]>();
   const obs = layers[0] ? s.satellites : [];
-  const ghosts = layers[1] && s.source_badge !== "REPLAY" ? o.gps.filter((p) => p.el >= 0) : [];
+  const ghosts =
+    layers[1] && s.source_badge !== "REPLAY"
+      ? o.gps.flatMap((p) =>
+          p.az != null && p.el != null && p.el >= 0
+            ? [{ prn: p.prn, az: p.az, el: p.el, km: p.km ?? 0 }]
+            : [],
+        )
+      : [];
   const points = [
     ...ghosts.map((p) => ({ ...p, ghost: true })),
     ...obs.flatMap((p) =>
@@ -102,8 +110,17 @@ export function SkyDome({ s, o }: { s: TelemetrySnapshot; o: Orbit }) {
   return (
     <section className="panel dome">
       <div className="panel-header">
-        <span className="panel-title">Sky Dome</span>
-        <span className="badge">{s.source_badge} + ORBITAL CALCULATION</span>
+        <span className="panel-title">Sky dome</span>
+        <SourceBadge
+          label={`${
+            s.source_badge === "LOCAL HARDWARE"
+              ? "Local hardware"
+              : s.source_badge === "REPLAY"
+                ? "Replay"
+                : "Simulated"
+          } · Orbital calculation`}
+          tone="neutral"
+        />
       </div>
       <div className="tools">
         {["Observed", "Ghost", "ISS"].map((v, i) => (
@@ -156,63 +173,102 @@ export function SkyDome({ s, o }: { s: TelemetrySnapshot; o: Orbit }) {
             {probe && (
               <path
                 d={"M260 260 L" + xy(probe[0], probe[1])}
-                stroke="#ffcc80"
+                stroke="var(--status-warning)"
                 strokeDasharray="4 3"
               />
             )}
           </svg>
-          {points.map((p) => {
-            const [x, y] = xy(p.az, p.el);
-            const sat = obs.find((r) => r.prn === p.prn);
-            const snr = sat?.snr;
-            return (
-              <button
-                key={String(p.ghost) + p.prn}
-                style={{
-                  left: x / 5.2 + "%",
-                  top: y / 5.2 + "%",
-                  color:
-                    p.prn === -1
-                      ? "var(--amber)"
-                      : p.ghost
-                        ? "var(--iris)"
-                        : snr == null
-                          ? "#a7bbd3"
-                          : snr >= 36
-                            ? "var(--aqua)"
-                            : snr >= 24
-                              ? "#78bbff"
-                              : "#ffac84",
-                }}
-                className={
-                  "sat " +
-                  (p.ghost ? "ghost " : "") +
-                  (sat?.used ? "used " : "") +
-                  (n === p.prn ? "picked " : "") +
-                  (sat?.sbas ? "sbas" : "")
+          {(() => {
+            const placed: [number, number][] = [];
+            const candidates: [number, number][] = [
+              [0, 14],
+              [0, -16],
+              [22, 0],
+              [-22, 0],
+              [18, 12],
+              [-18, 12],
+              [18, -12],
+              [-18, -12],
+              [0, 26],
+            ];
+            return points.map((p) => {
+              const [x, y] = xy(p.az, p.el);
+              const sat = obs.find((r) => r.prn === p.prn);
+              const snr = sat?.snr;
+              const showLabel = !p.ghost || sat?.azimuth == null || sat.elevation == null;
+              let [dx, dy] = [0, 14];
+              if (showLabel) {
+                for (const [cx, cy] of candidates) {
+                  const lx = x + cx;
+                  const ly = y + cy;
+                  if (
+                    !placed.some(([px, py]) => Math.abs(px - lx) < 28 && Math.abs(py - ly) < 14)
+                  ) {
+                    dx = cx;
+                    dy = cy;
+                    break;
+                  }
                 }
-                aria-label={id(p.prn) + (p.ghost ? " predicted" : " observed")}
-                onFocus={() => preview(p.prn)}
-                onBlur={() => preview(undefined)}
-                onPointerEnter={() => preview(p.prn)}
-                onPointerLeave={() => preview(undefined)}
-                onClick={() => {
-                  select(p.prn);
-                  measure(undefined);
-                }}
-              >
-                <i />
-                {(!p.ghost || sat?.azimuth == null || sat.elevation == null) && <b>{id(p.prn)}</b>}
-              </button>
-            );
-          })}
+                placed.push([x + dx, y + dy]);
+              }
+              return (
+                <button
+                  key={String(p.ghost) + p.prn}
+                  style={{
+                    left: x / 5.2 + "%",
+                    top: y / 5.2 + "%",
+                    color:
+                      p.prn === -1
+                        ? "var(--status-warning)"
+                        : p.ghost
+                          ? "var(--ink-secondary)"
+                          : snr == null
+                            ? "var(--ink-secondary)"
+                            : snr >= 36
+                              ? "var(--status-success)"
+                              : snr >= 24
+                                ? "var(--accent)"
+                                : "var(--status-warning)",
+                  }}
+                  className={
+                    "sat " +
+                    (p.ghost ? "ghost " : "") +
+                    (sat?.used ? "used " : "") +
+                    (n === p.prn ? "picked " : "") +
+                    (sat?.sbas ? "sbas" : "")
+                  }
+                  aria-label={id(p.prn) + (p.ghost ? " predicted" : " observed")}
+                  onFocus={() => preview(p.prn)}
+                  onBlur={() => preview(undefined)}
+                  onPointerEnter={() => preview(p.prn)}
+                  onPointerLeave={() => preview(undefined)}
+                  onClick={() => {
+                    select(p.prn);
+                    measure(undefined);
+                  }}
+                >
+                  <i />
+                  {showLabel && (
+                    <b style={{ transform: `translate(${dx}px, ${dy}px)` }}>{id(p.prn)}</b>
+                  )}
+                </button>
+              );
+            });
+          })()}
         </div>
       </div>
       <div className="readout">
         {n != null && (a || b) ? (
           <>
-            <strong>{id(n)}</strong> {a ? s.source_badge : "ORBITAL CALCULATION"} · AZ{" "}
-            {angle(a ? a.azimuth : b?.az)} EL {angle(a ? a.elevation : b?.el)} ·{" "}
+            <strong>{id(n)}</strong>{" "}
+            {a
+              ? s.source_badge === "LOCAL HARDWARE"
+                ? "Local hardware"
+                : s.source_badge === "REPLAY"
+                  ? "Replay"
+                  : "Simulated"
+              : "Orbital calculation"}{" "}
+            · Az {angle(a ? a.azimuth : b?.az)} El {angle(a ? a.elevation : b?.el)} ·{" "}
             {a ? (a.snr ?? "—") + " dBHz · " + (a.used ? "Used" : "Visible") : b?.km + " km"} ·{" "}
             {utc(a ? o.history.at(-1)?.at : o.at)} UTC
             {a && b && a.azimuth != null && a.elevation != null && b.az != null && b.el != null && (

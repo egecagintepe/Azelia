@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { GridEarth } from "./GridEarth";
 import type { Orbit } from "../orbit";
+import { SourceBadge } from "./ui/QuietUI";
 
 // The prebuilt Cesium distribution is loaded only on this page.
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -131,9 +132,12 @@ export function Globe({ o }: { o: Orbit }) {
         },
         label: {
           text: name,
-          font: "15px sans-serif",
-          pixelOffset: new C.Cartesian2(0, -20),
-          showBackground: true,
+          font: "500 13px Inter, sans-serif",
+          pixelOffset: new C.Cartesian2(0, -18),
+          style: C.LabelStyle.FILL_AND_OUTLINE,
+          outlineWidth: 3,
+          outlineColor: C.Color.fromCssColorString("rgba(0, 0, 0, 0.85)"),
+          showBackground: false,
         },
       });
       return entity;
@@ -160,7 +164,8 @@ export function Globe({ o }: { o: Orbit }) {
   return (
     <section className="panel">
       <div className="panel-header">
-        Earth · WGS84 <span className="badge">ORBITAL CALCULATION</span>
+        <span className="panel-title">Earth · WGS84</span>
+        <SourceBadge label="Orbital calculation" tone="neutral" />
       </div>
       <div className="tools">
         <button disabled={!o.iss} onClick={() => o.iss && fly(o.iss.xyz[0], o.iss.xyz[1], 6000000)}>
