@@ -1,0 +1,1 @@
+{"root":["./src/app.tsx","./src/main.tsx","./src/types.ts","./src/components/fixpanel.tsx","./src/components/rawconsole.tsx","./src/components/sessioncontrols.tsx","./src/components/signalpanel.tsx","./src/components/skydome.tsx","./src/components/statusbar.tsx","./src/components/timepanel.tsx"],"version":"5.9.3"}
