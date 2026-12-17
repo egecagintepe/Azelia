@@ -1,0 +1,83 @@
+"""Tests for deterministic replay, recording, and FastAPI REST/WebSocket endpoints."""
+
+import time
+from datetime import UTC, datetime
+from pathlib import Path
+
+from fastapi.testclient import TestClient
+
+from skynet.api import SkynetRuntime, create_app
+from skynet.framing import classify_line
+from skynet.gnss import GnssStateMachine
+from skynet.models import ConnectionState, DataSourceBadge
+from skynet.recorder import SessionRecorder
+from skynet.sources import ReplaySource
+
+FIXTURES = Path(__file__).parent / "fixtures"
+
+
+def test_replay_reproduces_same_state_as_live(tmp_path: Path) -> None:
+    # 1. Simulate a live session and record it
+    recorder = SessionRecorder(recordings_dir=tmp_path)
+    live_sm = GnssStateMachine(source_badge=DataSourceBadge.LOCAL_HARDWARE)
+    live_sm.set_connection_state(ConnectionState.CONNECTED_NO_DATA, port="COM8", now_mono=1.0)
+
+    session_id = recorder.start("LOCAL HARDWARE")
+    raw_lines = (FIXTURES / "real_cold_start.nmea").read_text(encoding="utf-8").splitlines()
+    for i, raw in enumerate(raw_lines):
+        framed = classify_line(raw)
+        t_utc = datetime.now(UTC)
+        t_mono = 1.0 + i * 0.01
+        live_sm.process_line(framed, host_utc=t_utc, host_mono=t_mono)
+        recorder.record_line(framed, host_utc=t_utc, host_mono=t_mono)
+    summary = recorder.stop()
+    assert summary is not None
+    assert summary.session_id == session_id
+    assert summary.line_count == len(raw_lines)
+
+    live_snap = live_sm.snapshot(now_mono=2.0)
+
+    # 2. Replay the recorded .nmea file via ReplaySource
+    replay_sm = GnssStateMachine(source_badge=DataSourceBadge.REPLAY)
+    src = ReplaySource(file_path=summary.nmea_path, speed=20.0)
+    src.start(
+        on_line=lambda f, u, m: replay_sm.process_line(f, host_utc=u, host_mono=m),
+        on_state=lambda st, p: replay_sm.set_connection_state(st, port=p),
+        on_bytes=lambda n: replay_sm.ingest_bytes_count(n),
+    )
+
+    deadline = time.monotonic() + 3.0
+    while replay_sm.snapshot().stats.total_lines < len(raw_lines) and time.monotonic() < deadline:
+        time.sleep(0.02)
+    src.stop()
+
+    replay_snap = replay_sm.snapshot()
+    assert replay_snap.source_badge == DataSourceBadge.REPLAY
+    assert replay_snap.connection_state == live_snap.connection_state
+    assert replay_snap.fix.fix_type == live_snap.fix.fix_type
+    assert replay_snap.fix.sats_visible == live_snap.fix.sats_visible
+    assert replay_snap.stats.total_lines == live_snap.stats.total_lines
+    assert replay_snap.stats.checksum_errors == live_snap.stats.checksum_errors
+
+
+def test_api_endpoints_and_privacy_export(tmp_path: Path) -> None:
+    runtime = SkynetRuntime(recordings_dir=tmp_path)
+    app = create_app(runtime=runtime, frontend_dist=tmp_path / "no_dist")
+
+    with TestClient(app) as client:
+        assert client.get("/api/health").status_code == 200
+        state_res = client.get("/api/state")
+        assert state_res.status_code == 200
+        assert state_res.json()["source_badge"] == "LOCAL HARDWARE"
+
+        priv_res = client.post("/api/privacy", json={"enabled": True})
+        assert priv_res.status_code == 200
+        assert priv_res.json()["privacy_mode"] is True
+
+        export_res = client.get("/api/export/json")
+        assert export_res.status_code == 200
+        assert '"privacy_mode": true' in export_res.text
+
+        csv_res = client.get("/api/export/csv")
+        assert csv_res.status_code == 200
+        assert "prn,constellation" in csv_res.text
