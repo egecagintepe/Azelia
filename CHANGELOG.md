@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.3.1 — Public prep
+- Rewrote `docs/THIRD_PARTY.md` with complete backend/frontend licences, CelesTrak fixture/cache terms, and optional `.env` imagery providers.
+- Settings observer fields now start empty with placeholders and inline range validation (never prefilling Greenwich).
+- Added full-history `gitleaks` secret-scanning job to GitHub Actions CI.
+- Added SVG hardware wiring diagram (`docs/img/wiring-mega-neo6m.svg`), validation summary in `README.md`, and pruned obsolete v0.2 screenshots.
+
 ## v0.3.0 — Earth View + Quiet design
 - Full-screen CesiumJS 3D Earth View home screen with day/night Sun lighting, atmosphere glow, starfield, real-scale LEO/Starlink/GPS layers, line-of-sight rays, and "Descend" transition to Sky Dome.
 - "Quiet" design system: self-hosted Inter Variable typography with tabular numerals (`tnum`), System / Light / Dark / OLED themes, 6 accent colours, Radix UI primitives, Lucide icons, and spring physics (`motion`).

@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 320" width="760" height="320" role="img" aria-label="Wiring diagram between GY-GPS6MV2 NEO-6M and Arduino Mega 2560">
+  <style>
+    text { font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #1c1c1e; }
+    .bg { fill: #f2f2f7; }
+    .card { fill: #ffffff; stroke: #d1d1d6; stroke-width: 1.5; rx: 14; }
+    .title { font-size: 15px; font-weight: 600; }
+    .sub { font-size: 12px; fill: #636366; }
+    .pin { font-size: 13px; font-weight: 500; }
+    .note { font-size: 12px; fill: #636366; }
+    .warn { font-size: 12px; font-weight: 500; fill: #c93400; }
+    .wire-vcc { stroke: #d70015; stroke-width: 3; fill: none; }
+    .wire-gnd { stroke: #3a3a3c; stroke-width: 3; fill: none; }
+    .wire-tx { stroke: #007aff; stroke-width: 3; fill: none; }
+    .wire-nc { stroke: #aeaeb2; stroke-width: 2; stroke-dasharray: 5 5; fill: none; }
+  </style>
+
+  <rect class="bg" width="760" height="320" rx="16" />
+
+  <!-- GPS Module -->
+  <rect class="card" x="28" y="36" width="230" height="200" rx="14" />
+  <text class="title" x="48" y="66">GY-GPS6MV2 (NEO-6M)</text>
+  <text class="sub" x="48" y="84">Receive-only NMEA · 9600 baud</text>
+
+  <circle cx="242" cy="114" r="5" fill="#d70015" />
+  <text class="pin" x="200" y="119">VCC</text>
+
+  <circle cx="242" cy="148" r="5" fill="#3a3a3c" />
+  <text class="pin" x="197" y="153">GND</text>
+
+  <circle cx="242" cy="182" r="5" fill="#007aff" />
+  <text class="pin" x="208" y="187">TX</text>
+
+  <circle cx="242" cy="216" r="5" fill="#aeaeb2" />
+  <text class="pin" x="208" y="221">RX</text>
+
+  <!-- Arduino Mega 2560 -->
+  <rect class="card" x="502" y="36" width="230" height="200" rx="14" />
+  <text class="title" x="522" y="66">Arduino Mega 2560</text>
+  <text class="sub" x="522" y="84">USB Serial bridge to Azelia</text>
+
+  <circle cx="518" cy="114" r="5" fill="#d70015" />
+  <text class="pin" x="532" y="119">3.3V (measured 3.3 V)</text>
+
+  <circle cx="518" cy="148" r="5" fill="#3a3a3c" />
+  <text class="pin" x="532" y="153">GND</text>
+
+  <circle cx="518" cy="182" r="5" fill="#007aff" />
+  <text class="pin" x="532" y="187">Pin 19 (measured RX1)</text>
+
+  <text class="sub" x="532" y="221">No TX sent to GPS (receive-only)</text>
+
+  <!-- Wires -->
+  <path class="wire-vcc" d="M 247 114 L 513 114" />
+  <path class="wire-gnd" d="M 247 148 L 513 148" />
+  <path class="wire-tx" d="M 247 182 L 513 182" />
+  <polygon points="508,177 516,182 508,187" fill="#007aff" />
+  <path class="wire-nc" d="M 247 216 L 345 216" />
+  <text class="sub" x="355" y="220">Not connected (5 V TX unsafe)</text>
+
+  <!-- Silkscreen note -->
+  <rect x="28" y="254" width="704" height="46" rx="10" fill="#ffffff" stroke="#d1d1d6" stroke-width="1" />
+  <text class="warn" x="44" y="274">Note: Clone Mega 2560 silkscreen labels for TX1/RX1 can be swapped.</text>
+  <text class="note" x="44" y="291">Physical Pin 19 is measured RX1 (UART1 receive). Connect GPS TX -&gt; Pin 19 and leave GPS RX disconnected.</text>
+</svg>
