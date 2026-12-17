@@ -175,7 +175,16 @@ export function App() {
       : "Mission Control",
   );
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [appVersion, setAppVersion] = useState<string>("");
   const { choice: theme, setChoice: setTheme, accent, setAccent } = useTheme();
+  useEffect(() => {
+    fetch("/api/health")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { version?: string } | null) => {
+        if (d?.version) setAppVersion(d.version);
+      })
+      .catch(() => {});
+  }, []);
   const go = (next: string) => {
     setPage(next);
     if (typeof window !== "undefined") {
@@ -269,7 +278,9 @@ export function App() {
               </button>
             );
           })}
-          {!sidebarCollapsed && <footer>Azelia · Personal observatory</footer>}
+          {!sidebarCollapsed && (
+            <footer>Azelia {appVersion ? `v${appVersion}` : ""} · Personal observatory</footer>
+          )}
         </aside>
         <main className={page === "Mission Control" ? "earth-main" : ""}>
           {page !== "Mission Control" && page !== "Settings" && page !== "Design" && (

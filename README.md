@@ -1,5 +1,9 @@
 <div align="center">
-  <img src="docs/img/azelia-logo.jpg" alt="Azelia logo" width="112" height="112" />
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/img/azelia-logo-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="docs/img/azelia-logo-light.svg" />
+    <img src="docs/img/azelia-logo-light.svg" alt="Azelia logo" width="112" height="112" />
+  </picture>
   <h1>Azelia</h1>
   <p><strong>Personal sky observatory that pairs a live GPS receiver with real-time orbital predictions and a 3D Earth View.</strong></p>
 

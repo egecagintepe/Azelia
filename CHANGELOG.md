@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.3.3 — Polish
+- Unified `0.3.3` as single source of truth in `pyproject.toml`, read via `importlib.metadata` in `azelia.__version__`, `/api/health`, and the UI footer.
+- Replaced generated raster logo with hand-written transparent SVG logos (`azelia-logo-dark.svg` / `azelia-logo-light.svg`), `<picture>` theme switching in `README.md`, and `favicon.svg`.
+
 ## v0.3.2 — Public alpha
 - Polished `README.md` with alpha/CI/licence badges, hero screenshot, status summary, validation links, wiring diagram, and hardware-free `azelia simulate` quick start.
 - Added `SECURITY.md`, `CONTRIBUTING.md`, GitHub issue templates, and weekly Dependabot updates (`pip` + `npm`).

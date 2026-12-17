@@ -1,3 +1,8 @@
 """Azelia — Personal Sky Observatory."""
 
-__version__ = "0.2.0rc1"
+from importlib.metadata import PackageNotFoundError, version
+
+try:
+    __version__ = version("azelia-observatory")
+except PackageNotFoundError:
+    __version__ = "0.3.3"

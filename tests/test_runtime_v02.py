@@ -62,3 +62,12 @@ def test_summary_and_export(tmp_path: Path):
                 break
             time.sleep(0.01)
         assert rt.snapshot().fix.sats_visible == 11
+
+
+def test_health_version_matches_package_metadata(tmp_path: Path):
+    from importlib.metadata import version
+
+    rt = AzeliaRuntime(recordings_dir=tmp_path)
+    with TestClient(create_app(rt)) as c:
+        health = c.get("/api/health").json()
+        assert health["version"] == version("azelia-observatory")
