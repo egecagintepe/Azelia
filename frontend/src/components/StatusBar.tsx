@@ -1,38 +1,37 @@
-import type { ConnectionState, DataSourceBadge, PortDescriptor, TelemetrySnapshot } from "../types";
+import { SunMoon } from "lucide-react";
+import type { ThemeChoice } from "../theme/theme";
+import type { PortDescriptor, TelemetrySnapshot } from "../types";
+import { Popover, SegmentedControl, SourceBadge, Switch } from "./ui/QuietUI";
 
 interface Props {
   snapshot: TelemetrySnapshot;
   wsConnected: boolean;
   ports: PortDescriptor[];
   onSwitchSource: (mode: "serial" | "simulator", port?: string) => void;
-  onTogglePrivacy: (enabled: boolean) => void;
+  onTogglePrivacy: (privacy: boolean) => void;
+  theme?: ThemeChoice;
+  onThemeChange?: (t: ThemeChoice) => void;
 }
 
-function sourceBadgeClass(badge: DataSourceBadge): string {
-  switch (badge) {
-    case "LOCAL HARDWARE":
-      return "badge badge-hw";
-    case "SIMULATED":
-      return "badge badge-sim";
-    case "REPLAY":
-      return "badge badge-replay";
-    default:
-      return "badge badge-muted";
-  }
+function sourceLabel(badge: string): { text: string; tone: "success" | "warning" | "info" } {
+  if (badge === "LOCAL HARDWARE") return { text: "Local hardware", tone: "success" };
+  if (badge === "REPLAY") return { text: "Replay", tone: "info" };
+  return { text: "Simulated", tone: "warning" };
 }
 
-function connBadgeClass(state: ConnectionState): string {
-  switch (state) {
-    case "3D FIX":
-    case "2D FIX":
-      return "badge badge-hw";
-    case "NMEA OK / NO FIX":
-    case "CONNECTED / NO DATA":
-      return "badge badge-warn";
-    case "DISCONNECTED":
-    case "PORT NOT FOUND":
-      return "badge badge-bad";
-  }
+function connLabel(
+  state: string,
+  wsConnected: boolean,
+): {
+  text: string;
+  tone: "success" | "warning" | "error" | "neutral";
+} {
+  if (!wsConnected) return { text: "Reconnecting", tone: "warning" };
+  if (state === "3D FIX") return { text: "3D fix", tone: "success" };
+  if (state === "2D FIX") return { text: "2D fix", tone: "warning" };
+  if (state === "NO FIX") return { text: "No fix", tone: "warning" };
+  if (state === "DISCONNECTED") return { text: "Disconnected", tone: "error" };
+  return { text: "Connected", tone: "neutral" };
 }
 
 export function StatusBar({
@@ -41,72 +40,81 @@ export function StatusBar({
   ports,
   onSwitchSource,
   onTogglePrivacy,
+  theme = "system",
+  onThemeChange,
 }: Props) {
-  const { stats, connection_state, source_badge, recording, privacy_mode } = snapshot;
+  const src = sourceLabel(snapshot.source_badge);
+  const conn = connLabel(snapshot.connection_state, wsConnected);
+  const { stats } = snapshot;
 
   return (
-    <header className="status-bar">
-      <div className="status-group">
-        <span className={sourceBadgeClass(source_badge)}>{source_badge}</span>
-        <span className={connBadgeClass(connection_state)}>{connection_state}</span>
-        {recording && <span className="badge badge-bad">● REC</span>}
-        {!wsConnected && <span className="badge badge-bad">WS OFFLINE</span>}
-      </div>
-
-      <div className="status-group">
-        <span className="metric-chip">
-          PORT <strong>{stats.port ?? "—"}</strong>
-        </span>
-        <span className="metric-chip">
-          GPS BAUD <strong>{stats.gps_baud ?? "—"}</strong>
-        </span>
-        <span className="metric-chip">
-          UPTIME <strong>{stats.uptime_s.toFixed(0)}s</strong>
-        </span>
-        <span className="metric-chip">
-          RATE <strong>{stats.lines_per_s.toFixed(1)} L/s</strong>
-        </span>
-        <span className="metric-chip">
-          CSUM ERR{" "}
-          <strong style={{ color: stats.checksum_errors > 0 ? "var(--bad)" : undefined }}>
-            {stats.checksum_errors}
-          </strong>
+    <header className="q-toolbar">
+      <div className="q-toolbar-group">
+        <SourceBadge label={src.text} tone={src.tone} />
+        <SourceBadge label={conn.text} tone={conn.tone} />
+        <span className="q-toolbar-meta tnum">
+          {stats.port || "—"} · {stats.lines_per_s.toFixed(1)} lines/s
         </span>
       </div>
 
-      <div className="status-group">
-        <button
-          type="button"
-          className={privacy_mode ? "active" : ""}
-          onClick={() => onTogglePrivacy(!privacy_mode)}
-          title="Mask/round coordinates in UI and exports"
-        >
-          {privacy_mode ? "Privacy: ON" : "Privacy: OFF"}
-        </button>
+      <div className="q-toolbar-group">
+        <label className="q-toolbar-toggle">
+          <span>Privacy</span>
+          <Switch
+            checked={snapshot.privacy_mode}
+            onCheckedChange={onTogglePrivacy}
+            ariaLabel="Privacy mode"
+          />
+        </label>
+
+        {onThemeChange && (
+          <Popover
+            trigger={
+              <button type="button" className="q-btn" aria-label="Appearance">
+                <SunMoon size={15} strokeWidth={1.75} />
+              </button>
+            }
+          >
+            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+              <span style={{ fontSize: 12, color: "var(--ink-secondary)", fontWeight: 500 }}>
+                Appearance
+              </span>
+              <SegmentedControl
+                ariaLabel="Theme"
+                value={theme}
+                onValueChange={onThemeChange}
+                options={[
+                  { value: "system", label: "System" },
+                  { value: "light", label: "Light" },
+                  { value: "dark", label: "Dark" },
+                  { value: "oled", label: "OLED" },
+                ]}
+              />
+            </div>
+          </Popover>
+        )}
 
         <select
-          aria-label="Serial port"
+          className="q-select"
           value=""
+          aria-label="Switch data source"
           onChange={(e) => {
-            if (e.target.value === "__SIM__") {
-              onSwitchSource("simulator");
-            } else if (e.target.value === "__AUTO__") {
-              onSwitchSource("serial");
-            } else if (e.target.value) {
-              onSwitchSource("serial", e.target.value);
-            }
+            const val = e.target.value;
+            if (val === "simulator") onSwitchSource("simulator");
+            else if (val === "serial") onSwitchSource("serial");
+            else if (val.startsWith("serial:")) onSwitchSource("serial", val.slice(7));
           }}
         >
           <option value="" disabled>
-            Switch Source...
+            Switch source…
           </option>
-          <option value="__AUTO__">Serial (Auto CH340)</option>
+          <option value="serial">Serial (Auto CH340)</option>
           {ports.map((p) => (
-            <option key={p.device} value={p.device}>
+            <option key={p.device} value={`serial:${p.device}`}>
               {p.device} {p.is_ch340 ? "(CH340)" : ""}
             </option>
           ))}
-          <option value="__SIM__">Simulator (SIMULATED)</option>
+          <option value="simulator">Simulator (Simulated)</option>
         </select>
       </div>
     </header>

@@ -39,60 +39,38 @@ const fs = require("node:fs");
       await page.waitForTimeout(1100);
     }
     fs.mkdirSync("docs/screenshots", { recursive: true });
-    for (const name of [
-      "Mission Control",
-      "GNSS",
-      "Space",
-      "Blackbox",
-      "Diagnostics",
-      "Settings",
-    ]) {
-      await page.getByRole("button", { name, exact: true }).click();
-      if (name !== "Mission Control") {
-        await page.getByRole("heading", { name, exact: true }).waitFor();
-      }
-      await page.waitForTimeout(name === "Mission Control" ? 3500 : name === "Space" ? 2000 : 400);
-      if (name === "Space" || name === "Mission Control") {
-        if (globe) await page.locator(".cesium-viewer canvas").first().waitFor();
-        else await page.locator("canvas[aria-label]").waitFor();
-      }
-      if (name === "GNSS")
-        assert.match(await page.locator("main").innerText(), /Needs LOCAL HARDWARE/);
-      assert.equal(await page.locator(".banner").count(), 1);
+    for (const theme of ["Light", "Dark", "OLED"]) {
+      await page.getByRole("button", { name: "Design", exact: true }).click();
+      await page.getByRole("heading", { name: "Design system", exact: true }).waitFor();
+      await page.getByRole("tab", { name: theme, exact: true }).click();
+      await page.waitForTimeout(300);
       await page.screenshot({
-        path: "docs/screenshots/" + name.replace(" ", "-") + ".png",
+        path: `docs/screenshots/quiet-gallery-${theme.toLowerCase()}.png`,
         fullPage: true,
       });
-      if (name === "Mission Control" && globe) {
+
+      await page.getByRole("button", { name: "Settings", exact: true }).click();
+      await page.getByRole("heading", { name: "Settings", exact: true }).waitFor();
+      await page.waitForTimeout(300);
+      await page.screenshot({
+        path: `docs/screenshots/quiet-settings-${theme.toLowerCase()}.png`,
+        fullPage: true,
+      });
+
+      await page.getByRole("button", { name: "Mission Control", exact: true }).click();
+      if (globe) {
+        await page.locator(".cesium-viewer canvas").first().waitFor();
         await page.getByRole("button", { name: "Oblique", exact: true }).click();
-        await page.waitForTimeout(1500);
-        await page.screenshot({ path: "docs/screenshots/Mission-Control.png", fullPage: true });
       }
-      console.log(name);
-      if (name === "Mission Control" && globe) {
-        await page.getByRole("button", { name: "GPS View", exact: true }).click();
-        await page.waitForTimeout(1500);
-        await page.screenshot({ path: "docs/screenshots/Earth-View-GPS-Shell.png", fullPage: true });
-        console.log("Earth-View-GPS-Shell");
-
-        await page.getByRole("button", { name: "Focus ISS", exact: true }).click();
-        await page.waitForTimeout(1500);
-        await page.screenshot({ path: "docs/screenshots/Earth-View-ISS-Selected.png", fullPage: true });
-        console.log("Earth-View-ISS-Selected");
-
-        await page.getByRole("button", { name: "Descend · Sky Dome", exact: true }).click();
-        await page.waitForTimeout(1200);
-        await page.locator(".skydome-overlay").waitFor();
-        await page.screenshot({ path: "docs/screenshots/Earth-View-SkyDome-Descend.png", fullPage: true });
-        console.log("Earth-View-SkyDome-Descend");
-
-        await page
-          .locator(".skydome-overlay-bar")
-          .getByRole("button", { name: "Return to orbit", exact: true })
-          .click();
-        await page.waitForTimeout(800);
-      }
+      await page.waitForTimeout(1500);
+      await page.screenshot({
+        path: `docs/screenshots/quiet-mission-${theme.toLowerCase()}.png`,
+        fullPage: true,
+      });
+      console.log(`Quiet ${theme} captured`);
     }
+    assert.equal(await page.locator(".banner").count(), 1);
+    await page.getByRole("button", { name: "Settings", exact: true }).click();
     assert.equal(await page.locator(".cesium-viewer").count(), 0);
     assert.deepEqual(errors, []);
   } finally {

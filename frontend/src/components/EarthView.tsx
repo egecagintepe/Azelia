@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import { X } from "lucide-react";
 import { angle, utc, type LeoSat, type Orbit } from "../orbit";
 import type { TelemetrySnapshot } from "../types";
 import { GridEarth } from "./GridEarth";
 import { SkyDome } from "./SkyDome";
+import { ProgressRing, SourceBadge } from "./ui/QuietUI";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 declare global {
@@ -456,15 +459,15 @@ export function EarthView({ s, o }: { s: TelemetrySnapshot; o: Orbit }) {
             Starlink
           </button>
           <button className={showGps ? "active" : ""} onClick={() => setShowGps((v) => !v)}>
-            GPS Shell
+            GPS shell
           </button>
           <button className={showLos ? "active" : ""} onClick={() => setShowLos((v) => !v)}>
-            Line of Sight
+            Line of sight
           </button>
         </div>
         <div className="earth-pill-group">
           <button onClick={returnToOrbit}>Oblique</button>
-          <button onClick={zoomToGpsShell}>GPS View</button>
+          <button onClick={zoomToGpsShell}>GPS view</button>
           <button disabled={!o.iss} onClick={selectIss}>
             Focus ISS
           </button>
@@ -479,27 +482,53 @@ export function EarthView({ s, o }: { s: TelemetrySnapshot; o: Orbit }) {
       </div>
 
       {/* Collapsible Left Drawer: Telemetry & Signal */}
-      <section className={`earth-drawer left ${telemetryOpen ? "open" : "closed"}`}>
+      <motion.section
+        layout
+        transition={{ type: "spring", stiffness: 320, damping: 28 }}
+        className={`earth-drawer left ${telemetryOpen ? "open" : "closed"}`}
+      >
         <button className="drawer-toggle" onClick={() => setTelemetryOpen((v) => !v)}>
-          <span>Fix &amp; Signal</span>
-          <span className="badge">{s.source_badge}</span>
+          <span>Fix &amp; signal</span>
+          <SourceBadge
+            label={
+              s.source_badge === "LOCAL HARDWARE"
+                ? "Local hardware"
+                : s.source_badge === "REPLAY"
+                  ? "Replay"
+                  : "Simulated"
+            }
+            tone={
+              s.source_badge === "LOCAL HARDWARE"
+                ? "success"
+                : s.source_badge === "REPLAY"
+                  ? "info"
+                  : "warning"
+            }
+          />
         </button>
         {telemetryOpen && (
-          <div className="drawer-body">
-            <div className="pair">
-              Fix <b>{s.fix.fix_type}</b>
-            </div>
-            <div className="pair">
-              Sats{" "}
-              <b>
-                {s.fix.sats_used} / {s.fix.sats_visible}
-              </b>
-            </div>
-            <div className="pair">
-              HDOP <b>{s.fix.hdop ?? "—"}</b>
-            </div>
-            <div className="pair">
-              TTFF <b>{s.fix.ttff_s == null ? "—" : `${s.fix.ttff_s} s`}</b>
+          <div className="drawer-body tnum">
+            <div className="pair-ring">
+              <ProgressRing
+                progress={
+                  s.fix.fix_type === "3D"
+                    ? 1
+                    : s.fix.sats_used / Math.max(4, s.fix.sats_visible || 4)
+                }
+                label={s.fix.fix_type}
+              />
+              <div className="pair-ring-meta">
+                <div>
+                  Satellites{" "}
+                  <b>
+                    {s.fix.sats_used} / {s.fix.sats_visible}
+                  </b>
+                </div>
+                <div>
+                  HDOP <b>{s.fix.hdop ?? "—"}</b> · TTFF{" "}
+                  <b>{s.fix.ttff_s == null ? "—" : `${s.fix.ttff_s} s`}</b>
+                </div>
+              </div>
             </div>
             <div className="pair">
               Mean SNR <b>{snr?.avg_snr != null ? `${snr.avg_snr.toFixed(1)} dBHz` : "—"}</b>
@@ -507,7 +536,11 @@ export function EarthView({ s, o }: { s: TelemetrySnapshot; o: Orbit }) {
             <div className="pair">
               Observer{" "}
               <b>
-                {o.source}{" "}
+                {o.source === "LOCAL HARDWARE"
+                  ? "Hardware"
+                  : o.source === "MANUAL"
+                    ? "Manual"
+                    : "None"}{" "}
                 {o.observer
                   ? [o.observer.lat, o.observer.lon]
                       .map((v) => v.toFixed(s.privacy_mode ? 1 : 4))
@@ -517,16 +550,20 @@ export function EarthView({ s, o }: { s: TelemetrySnapshot; o: Orbit }) {
             </div>
           </div>
         )}
-      </section>
+      </motion.section>
 
       {/* Collapsible Right Drawer: Time & Next ISS Pass */}
-      <section className={`earth-drawer right ${passOpen ? "open" : "closed"}`}>
+      <motion.section
+        layout
+        transition={{ type: "spring", stiffness: 320, damping: 28 }}
+        className={`earth-drawer right ${passOpen ? "open" : "closed"}`}
+      >
         <button className="drawer-toggle" onClick={() => setPassOpen((v) => !v)}>
-          <span>Time &amp; ISS Pass</span>
-          <span className="badge">ORBITAL CALCULATION</span>
+          <span>Time &amp; ISS pass</span>
+          <SourceBadge label="Orbital calculation" tone="neutral" />
         </button>
         {passOpen && (
-          <div className="drawer-body">
+          <div className="drawer-body tnum">
             <div className="pair">
               PC UTC <b>{utc(s.time.pc_utc)}</b>
             </div>
@@ -552,7 +589,7 @@ export function EarthView({ s, o }: { s: TelemetrySnapshot; o: Orbit }) {
                   </b>
                 </div>
                 <div className="pair">
-                  Peak El <b>{angle(nextPass.el)}</b>
+                  Peak elevation <b>{angle(nextPass.el)}</b>
                 </div>
                 <div className="pair">
                   Rise / Set{" "}
@@ -568,45 +605,53 @@ export function EarthView({ s, o }: { s: TelemetrySnapshot; o: Orbit }) {
             )}
           </div>
         )}
-      </section>
+      </motion.section>
 
       {/* Selected Satellite Info Card */}
-      {activeSelected && !descended && (
-        <div className="sat-info-card">
-          <div className="panel-header">
-            <span>{activeSelected.name}</span>
-            <span className="badge">ORBITAL CALCULATION</span>
-            <button className="close-btn" onClick={() => setSelected(null)} aria-label="Close">
-              ×
-            </button>
-          </div>
-          <div className="pair">
-            Category <b>{activeSelected.category.toUpperCase()}</b>
-          </div>
-          <div className="pair">
-            Lat / Lon{" "}
-            <b>
-              {activeSelected.xyz[1].toFixed(2)}° / {activeSelected.xyz[0].toFixed(2)}°
-            </b>
-          </div>
-          <div className="pair">
-            Altitude <b>{(activeSelected.xyz[2] / 1000).toFixed(1)} km</b>
-          </div>
-          {activeSelected.az != null && (
+      <AnimatePresence>
+        {activeSelected && !descended && (
+          <motion.div
+            initial={{ opacity: 0, y: -8, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -8, scale: 0.98 }}
+            transition={{ type: "spring", stiffness: 360, damping: 30 }}
+            className="sat-info-card tnum"
+          >
+            <div className="panel-header">
+              <span style={{ fontWeight: 600 }}>{activeSelected.name}</span>
+              <SourceBadge label="Orbital calculation" tone="neutral" />
+              <button className="q-icon-btn" onClick={() => setSelected(null)} aria-label="Close">
+                <X size={14} strokeWidth={1.75} />
+              </button>
+            </div>
             <div className="pair">
-              Az / El{" "}
+              Category <b>{activeSelected.category}</b>
+            </div>
+            <div className="pair">
+              Lat / Lon{" "}
               <b>
-                {angle(activeSelected.az)} / {angle(activeSelected.el)}
+                {activeSelected.xyz[1].toFixed(2)}° / {activeSelected.xyz[0].toFixed(2)}°
               </b>
             </div>
-          )}
-          {activeSelected.km != null && (
             <div className="pair">
-              Range <b>{activeSelected.km.toFixed(0)} km</b>
+              Altitude <b>{(activeSelected.xyz[2] / 1000).toFixed(1)} km</b>
             </div>
-          )}
-        </div>
-      )}
+            {activeSelected.az != null && (
+              <div className="pair">
+                Az / El{" "}
+                <b>
+                  {angle(activeSelected.az)} / {angle(activeSelected.el)}
+                </b>
+              </div>
+            )}
+            {activeSelected.km != null && (
+              <div className="pair">
+                Range <b>{activeSelected.km.toFixed(0)} km</b>
+              </div>
+            )}
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Descend Mode: Full Sky Dome Overlay */}
       {descended && (
