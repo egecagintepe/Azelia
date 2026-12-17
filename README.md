@@ -47,6 +47,11 @@ Set-Location ..
 .\.venv\Scripts\skynet.exe replay path\to\session.nmea --speed 5
 ```
 
+## Privacy
+
+- **Status Bar `Privacy: OFF/ON` toggle**: Controls coordinate masking (`lat`/`lon` rounded to 1 decimal + `•••` and scatter plot hidden) in the live Mission Control UI.
+- **Exports & README assets**: `/api/export/json` always defaults to `privacy_mode=true` regardless of the live-view toggle (opt out per export with `?privacy_mode=false`). `/api/export/csv` contains only satellite telemetry (no user coordinates). `recordings/`, `*.nmea`, `*.sqlite` are git-ignored.
+
 ## Roadmap
 
 - **Phase 0**: Research & tech decisions ([docs/RESEARCH.md](docs/RESEARCH.md)) — Done
