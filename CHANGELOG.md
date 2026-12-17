@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.3.2 — Public alpha
+- Polished `README.md` with alpha/CI/licence badges, hero screenshot, status summary, validation links, wiring diagram, and hardware-free `azelia simulate` quick start.
+- Added `SECURITY.md`, `CONTRIBUTING.md`, GitHub issue templates, and weekly Dependabot updates (`pip` + `npm`).
+
 ## v0.3.1 — Public prep
 - Rewrote `docs/THIRD_PARTY.md` with complete backend/frontend licences, CelesTrak fixture/cache terms, and optional `.env` imagery providers.
 - Settings observer fields now start empty with placeholders and inline range validation (never prefilling Greenwich).
