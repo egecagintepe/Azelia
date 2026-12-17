@@ -90,13 +90,26 @@ class AzeliaRuntime:
 
     def geometry(self):
         data = self.engine.result
-        if data.get("site") != self.engine.site:
-            return dict(gps=[], status="Updating observer")
+        if "site" in data and data["site"] != self.engine.site:
+            old, new = data["site"], self.engine.site
+            # Do not blank the plot for metre-scale jitter between 1 Hz ticks.
+            if (
+                not old
+                or not new
+                or self.active()[0] != "LOCAL HARDWARE"
+                or abs(old.lat - new.lat) > 0.0005
+                or abs(old.lon - new.lon) > 0.0005
+                or abs(old.height - new.height) > 50
+            ):
+                return dict(gps=[], status="Updating observer")
+        if data.get("at") and time.time() - datetime.fromisoformat(data["at"]).timestamp() > 10:
+            return dict(gps=[], status="Waiting for fresh predictions")
         return data
 
     def start(self):
         self.engine.site = self.observer.manual
-        threading.Thread(target=self.engine.run, daemon=True, name="azelia-orbits").start()
+        if not self.engine.stop.is_set():
+            threading.Thread(target=self.engine.run, daemon=True, name="azelia-orbits").start()
         if self._source:
             self._start_source(self._source)
 
@@ -260,8 +273,13 @@ def create_app(
     )
 
     @app.get("/api/health")
-    def health() -> dict[str, str]:
-        return {"status": "ok", "version": __version__}
+    def health() -> dict[str, Any]:
+        return {
+            "status": "ok",
+            "version": __version__,
+            "globe": (dist_dir / "cesium" / "Cesium.js").is_file()
+            or (dist_dir.parent / "public" / "cesium" / "Cesium.js").is_file(),
+        }
 
     @app.get("/api/state", response_model=TelemetrySnapshot)
     def get_state() -> TelemetrySnapshot:
@@ -275,6 +293,7 @@ def create_app(
             rt.mask.clear()
             if isinstance(rt._source, SimulatorSource):
                 rt.state_machine.reset_for_source_switch(rt._source.badge)
+                rt.state_machine.set_connection_state(ConnectionState.CONNECTED_NO_DATA, port="SIM")
                 rt.history.clear()
                 rt.last_gsv = 0.0
         return {"saved": bool(p)}
@@ -334,7 +353,11 @@ def create_app(
             if not req.file_path:
                 raise HTTPException(status_code=400, detail="file_path is required for replay")
             path = Path(req.file_path)
-            if not path.exists():
+            if (
+                not path.is_file()
+                or path.suffix.lower() != ".nmea"
+                or not path.resolve().is_relative_to(rt.recorder.recordings_dir.resolve())
+            ):
                 raise HTTPException(status_code=404, detail=f"Replay file not found: {path}")
             rt.switch_source(ReplaySource(file_path=path, speed=req.speed))
         return {"status": "switched", "mode": req.mode}
@@ -378,7 +401,11 @@ def create_app(
 
     @app.get("/api/export/json")
     def export_json(privacy_mode: bool = Query(default=True)) -> PlainTextResponse:
-        snap_dict = rt.snapshot().model_dump(mode="json")
+        with rt._lock:
+            snap_dict = rt.snapshot().model_dump(mode="json")
+            source, position = rt.active()
+            snap_dict["observer_source"] = source
+            snap_dict["observer"] = position.display(privacy_mode) if position else None
         body = export_snapshot_json(snap_dict, privacy_mode=privacy_mode)
         return PlainTextResponse(
             content=body,
@@ -398,6 +425,14 @@ def create_app(
 
     @app.websocket("/ws")
     async def websocket_endpoint(ws: WebSocket) -> None:
+        origin = ws.headers.get("origin")
+        if origin and origin not in {
+            "http://" + ws.headers.get("host", ""),
+            "http://localhost:5173",
+            "http://127.0.0.1:5173",
+        }:
+            await ws.close(code=1008)
+            return
         await ws.accept()
         rt._ws_clients.add(ws)
         try:
@@ -413,6 +448,8 @@ def create_app(
     # Serve built Vite frontend if present
     dist_dir = frontend_dist or (Path(__file__).resolve().parents[2] / "frontend" / "dist")
     if dist_dir.exists() and (dist_dir / "index.html").exists():
+        if (dist_dir / "cesium").is_dir():
+            app.mount("/cesium", StaticFiles(directory=dist_dir / "cesium"), name="cesium")
         assets_dir = dist_dir / "assets"
         if assets_dir.exists():
             app.mount("/assets", StaticFiles(directory=assets_dir), name="assets")

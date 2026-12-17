@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "azelia-observatory"
-version = "0.1.3"
+version = "0.2.0rc1"
 description = "Azelia — Personal Sky Observatory built around a real GPS receiver"
 readme = "README.md"
 license = { text = "MIT" }

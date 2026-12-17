@@ -158,6 +158,11 @@ class GnssStateMachine:
             self._stable_fix_count = 0
         elif state in (ConnectionState.DISCONNECTED, ConnectionState.PORT_NOT_FOUND):
             self._stable_fix_count = 0
+            self._fix_type = "NO FIX"
+            self._latitude = self._longitude = self._altitude_m = None
+            self._satellites_by_talker.clear()
+            self._gsv_pending.clear()
+            self._used_prns.clear()
 
     def reset_for_source_switch(self, badge: DataSourceBadge) -> None:
         """Reset all telemetry when switching between live, replay, or simulator."""
@@ -177,6 +182,8 @@ class GnssStateMachine:
         """Process a single framed line and update the GNSS state machine."""
         now_utc = datetime.now(UTC) if host_utc is None else host_utc
         now_mono = time.monotonic() if host_mono is None else host_mono
+        if (framed.sentence_type or "").endswith("GGA"):
+            self.gga_position = None
         self._last_host_utc = now_utc
         if self._start_mono is None:
             self._start_mono = now_mono

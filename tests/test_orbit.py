@@ -66,3 +66,28 @@ def test_skyfield_reference():
     assert abs(result["az"] - 350.256) < 0.02
     assert abs(result["el"] - 16.276) < 0.02
     assert abs(result["km"] - 1168.7) < 1
+
+
+def test_cache_throttles_errors_and_keeps_last_good_data(tmp_path: Path, monkeypatch):
+    import os
+    from io import BytesIO
+    from unittest.mock import Mock
+
+    from azelia.orbital import catalogue
+
+    class Response(BytesIO):
+        headers: dict[str, str] = {}
+
+    call = Mock(side_effect=[Response(b'[{"OBJECT_NAME":"GPS BIIR-2 (PRN 04)"}]'), OSError()])
+    monkeypatch.setattr("azelia.orbital.urlopen", call)
+
+    def read():
+        return catalogue(tmp_path, "gps", "GROUP=gps-ops", None, lambda _, r: r)
+
+    assert 4 in read()[0]
+    assert 4 in read()[0] and call.call_count == 1
+    for file in tmp_path.glob("gps.*"):
+        os.utime(file, (10000, 10000))
+    rows, _, err = read()
+    assert 4 in rows and err == "OSError"
+    assert 4 in read()[0] and call.call_count == 2

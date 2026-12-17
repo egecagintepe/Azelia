@@ -107,8 +107,11 @@ def track(sat: Any, t: Any, minutes: int):
     )
 
 
-def catalogue(root: Path, name: str, query: str, ts: Any):
-    from skyfield.api import EarthSatellite
+def catalogue(root: Path, name: str, query: str, ts: Any, decoder: Any = None):
+    if decoder is None:
+        from skyfield.api import EarthSatellite
+
+        decoder = EarthSatellite.from_omm
 
     cache = root / f"{name}.json"
     attempt = root / f"{name}.attempt"
@@ -125,7 +128,7 @@ def catalogue(root: Path, name: str, query: str, ts: Any):
                 key = int(record["NORAD_CAT_ID"])
                 if key != 25544:
                     continue
-            result[key] = EarthSatellite.from_omm(ts, record)
+            result[key] = decoder(ts, record)
         if not result:
             raise ValueError("No usable elements")
         return result
@@ -176,7 +179,7 @@ class Engine:
             return
         ts = load.timescale(builtin=True)
         refresh = forecast = paths = 0.0
-        previous = None
+        previous: tuple[float, float, float] | None = None
         upcoming: list[Any] = []
         while not self.stop.is_set():
             try:
@@ -211,6 +214,7 @@ class Engine:
                             forecast, previous = now + 120, key
                 if now < self.want_tracks and now >= paths:
                     self.paths = dict(
+                        generated=now,
                         iss=track(iss, t, 93) if iss is not None else [],
                         gps={str(k): track(v, t, 718) for k, v in gps.items()},
                     )
