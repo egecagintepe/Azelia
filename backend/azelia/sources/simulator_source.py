@@ -5,10 +5,13 @@ from __future__ import annotations
 import math
 import threading
 import time
+from collections.abc import Callable
 from datetime import UTC, datetime
+from typing import Any
 
-from azelia.framing import classify_line, compute_nmea_checksum
+from azelia.framing import StreamFramer, compute_nmea_checksum
 from azelia.models import ConnectionState, DataSourceBadge
+from azelia.orbital import Position
 from azelia.sources.base import BytesCallback, DataSource, LineCallback, StateCallback
 
 
@@ -35,19 +38,10 @@ def _format_lon(lon: float) -> tuple[str, str]:
 
 
 class SimulatorSource(DataSource):
-    """Generates plausible 1 Hz GPS + SBAS NMEA sentences for UI testing."""
+    """Generates plausible 1 Hz GPS NMEA sentences for UI testing."""
 
-    def __init__(
-        self,
-        base_lat: float = 39.9208,
-        base_lon: float = 32.8541,
-        base_alt_m: float = 890.0,
-        tick_interval_s: float = 1.0,
-    ) -> None:
-        self._base_lat = base_lat
-        self._base_lon = base_lon
-        self._base_alt_m = base_alt_m
-        self._tick_interval_s = tick_interval_s
+    def __init__(self):
+        self.geometry: Callable[[], dict[str, Any]] = lambda: {}
         self._stop_event = threading.Event()
         self._thread: threading.Thread | None = None
 
@@ -78,76 +72,57 @@ class SimulatorSource(DataSource):
             self._thread.join(timeout=2.5)
             self._thread = None
 
-    def _emit_line(
-        self,
-        raw: str,
-        on_line: LineCallback,
-        on_bytes: BytesCallback,
-    ) -> None:
-        on_bytes(len(raw) + 2)
-        on_line(classify_line(raw), datetime.now(UTC), time.monotonic())
-
-    def _run_loop(
-        self,
-        on_line: LineCallback,
-        on_state: StateCallback,
-        on_bytes: BytesCallback,
-    ) -> None:
-        on_state(ConnectionState.CONNECTED_NO_DATA, "SIMULATOR")
-        # Emit realistic [GENESIS] startup diagnostic lines
-        for diag in (
-            "[GENESIS] GPS baud scan starting...",
-            "[SCAN] Round 1",
-            "[SCAN] 9600 baud | bytes=412 printable=412 $GP=6",
-            "[GENESIS] GPS locked at 9600 baud. Raw NMEA passthrough:",
-        ):
-            self._emit_line(diag, on_line, on_bytes)
-
-        tick = 0
+    def _run_loop(self, on_line: LineCallback, on_state: StateCallback, on_bytes: BytesCallback):
+        on_state(ConnectionState.CONNECTED_NO_DATA, "SIM")
+        framer = StreamFramer()
+        start = time.monotonic()
         while not self._stop_event.is_set():
+            data = self.geometry()
             now = datetime.now(UTC)
-            t_str = now.strftime("%H%M%S.00")
-            d_str = now.strftime("%d%m%y")
-
-            # First 3 ticks: cold start NO FIX, then acquire 3D fix
-            has_fix = tick >= 3
-            jitter_lat = self._base_lat + 0.00003 * math.sin(tick * 0.25)
-            jitter_lon = self._base_lon + 0.00003 * math.cos(tick * 0.25)
-            lat_s, lat_h = _format_lat(jitter_lat)
-            lon_s, lon_h = _format_lon(jitter_lon)
-
-            if not has_fix:
-                sentences = [
-                    _nmea(f"GPRMC,{t_str},V,,,,,,,{d_str},,,N"),
-                    _nmea("GPVTG,,,,,,,,,N"),
-                    _nmea(f"GPGGA,{t_str},,,,,0,00,99.99,,,,,,"),
-                    _nmea("GPGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99"),
-                    _nmea("GPGSV,1,1,02,05,42,115,21,13,68,240,19"),
-                ]
+            if data.get("site") and data.get("gps"):
+                block = sentences(data["site"], data["gps"], now, time.monotonic() - start)
+                on_bytes(len(block))
+                for line in framer.feed(block):
+                    on_line(line, now, time.monotonic())
             else:
-                snr_wiggle = int(3 * math.sin(tick * 0.4))
-                sentences = [
-                    _nmea(f"GPRMC,{t_str},A,{lat_s},{lat_h},{lon_s},{lon_h},0.12,45.0,{d_str},,,A"),
-                    _nmea("GPVTG,45.0,T,,M,0.12,N,0.22,K,A"),
-                    _nmea(
-                        f"GPGGA,{t_str},{lat_s},{lat_h},{lon_s},{lon_h},1,06,1.25,{self._base_alt_m:.1f},M,38.2,M,,"
-                    ),
-                    _nmea("GPGSA,A,3,05,13,15,18,20,24,,,,,,,2.15,1.25,1.75"),
-                    _nmea(
-                        f"GPGSV,3,1,10,05,42,115,{34 + snr_wiggle},13,68,240,{41 - snr_wiggle},"
-                        f"15,51,045,{38 + snr_wiggle},18,23,310,29"
-                    ),
-                    _nmea(
-                        f"GPGSV,3,2,10,20,74,185,{44 - snr_wiggle},24,19,078,27,"
-                        f"29,12,215,22,33,38,162,31"
-                    ),
-                    _nmea("GPGSV,3,3,10,07,08,340,,11,,,24"),
-                ]
+                start = time.monotonic()
+            self._stop_event.wait(1)
 
-            for s in sentences:
-                if self._stop_event.is_set():
-                    break
-                self._emit_line(s, on_line, on_bytes)
 
-            tick += 1
-            self._stop_event.wait(self._tick_interval_s)
+def sentences(site: Position, rows: list[dict[str, Any]], now: datetime, elapsed: float) -> bytes:
+    visible = [r for r in rows if r["el"] >= 0]
+    used = sorted((r for r in visible if r["el"] >= 10), key=lambda r: -r["el"])[:12]
+    fixed = elapsed >= 8 and len(used) >= 4
+    if not fixed:
+        used = []
+    lat, ns = _format_lat(site.lat)
+    lon, ew = _format_lon(site.lon)
+    coords = f"{lat},{ns},{lon},{ew}" if fixed else ",,,"
+    clock = now.strftime("%H%M%S.%f")[:9]
+    ids = ",".join([f"{r['prn']:02}" for r in used] + [""] * (12 - len(used)))
+    dop = [""] * 3
+    if fixed:
+        import numpy as np
+
+        az, el = np.radians([[r[k] for r in used] for k in ("az", "el")])
+        h = np.column_stack(
+            (np.cos(el) * np.sin(az), np.cos(el) * np.cos(az), np.sin(el), np.ones(len(az)))
+        )
+        if np.linalg.matrix_rank(h) == 4:
+            x, y, z = np.diag(np.linalg.inv(h.T @ h))[:3]
+            dop = [f"{math.sqrt(v):.2f}" for v in (x + y + z, x + y, z)]
+    bodies = [
+        f"GPRMC,{clock},{'A' if fixed else 'V'},{coords},,,{now:%d%m%y},,,{'A' if fixed else 'N'}",
+        f"GPGGA,{clock},{coords},{int(fixed)},{len(used):02},{dop[1]},,,,,,",
+        f"GPGSA,A,{3 if fixed else 1},{ids},{','.join(dop)}",
+    ]
+    pages = max(1, math.ceil(len(visible) / 4))
+    for page in range(pages):
+        parts = [f"GPGSV,{pages},{page + 1},{len(visible):02}"]
+        for r in visible[4 * page : 4 * page + 4]:
+            snr = round(
+                20 + 27 * math.sin(math.radians(r["el"])) + 2 * math.sin(elapsed / 3 + r["prn"])
+            )
+            parts.append(f"{r['prn']:02},{round(r['el']):02},{round(r['az']) % 360:03},{snr}")
+        bodies.append(",".join(parts))
+    return "".join(_nmea(b) + "\r\n" for b in bodies).encode("ascii")

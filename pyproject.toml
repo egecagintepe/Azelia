@@ -10,6 +10,7 @@ readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.11"
 dependencies = [
+    "skyfield>=1.49",
     "fastapi>=0.115.0",
     "pydantic>=2.9.0",
     "pynmeagps>=1.0.40",
@@ -57,7 +58,7 @@ module = ["azelia.gnss.*"]
 strict = true
 
 [[tool.mypy.overrides]]
-module = ["pynmeagps.*", "serial.*", "webview.*"]
+module = ["pynmeagps.*", "serial.*", "webview.*", "skyfield.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

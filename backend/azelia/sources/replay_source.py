@@ -21,10 +21,12 @@ class ReplaySource(DataSource):
         file_path: str | Path,
         speed: float = 1.0,
         loop: bool = False,
+        fraction: float = 0.0,
     ) -> None:
         self.file_path = Path(file_path)
         self._speed = max(0.1, speed)
         self._loop = loop
+        self.fraction = fraction
         self._stop_event = threading.Event()
         self._thread: threading.Thread | None = None
         self._progress: float = 0.0
@@ -123,16 +125,23 @@ class ReplaySource(DataSource):
         while not self._stop_event.is_set():
             entries = self._load_entries()
             total = max(1, len(entries))
+            # Rebuild state from the prefix so seeks never start mid-GSV.
+            duration = sum(d or 0 for _, d, _ in entries)
+            skip = self.fraction * duration
+            elapsed = 0.0
             for idx, (framed, delay_s, rec_utc) in enumerate(entries):
                 if self._stop_event.is_set():
                     break
                 if delay_s and delay_s > 0:
-                    self._stop_event.wait(delay_s / self._speed)
+                    skipped = min(skip, delay_s)
+                    skip -= skipped
+                    self._stop_event.wait((delay_s - skipped) / self._speed)
                     if self._stop_event.is_set():
                         break
                 on_bytes(len(framed.raw) + 2)
                 on_line(framed, rec_utc or datetime.now(UTC), time.monotonic())
-                self._progress = round((idx + 1) / total, 3)
+                elapsed += delay_s or 0
+                self._progress = round(elapsed / duration if duration else (idx + 1) / total, 3)
 
             if not self._loop:
                 break
