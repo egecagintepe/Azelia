@@ -1,8 +1,10 @@
 """Serve the built site on an ephemeral loopback port with isolated settings."""
 
 import os
+import shutil
 import socket
 import subprocess
+import tempfile
 import threading
 import time
 from datetime import UTC, datetime
@@ -17,7 +19,15 @@ from azelia.sources import SimulatorSource
 
 if not Path("frontend/dist/index.html").exists():
     raise RuntimeError("Build the frontend first")
-runtime = AzeliaRuntime(SimulatorSource(), "recordings/smoke")
+
+os.environ["AZELIA_OFFLINE"] = "1"
+tmp_dir = Path(tempfile.mkdtemp(prefix="azelia_visual_"))
+cache_dir = tmp_dir / "cache"
+cache_dir.mkdir(parents=True, exist_ok=True)
+for name in ("gps", "iss", "leo", "starlink"):
+    shutil.copy(Path("tests/fixtures") / f"celestrak_{name}.json", cache_dir / f"{name}.json")
+
+runtime = AzeliaRuntime(SimulatorSource(), tmp_dir / "recordings", cache_dir=cache_dir)
 runtime.start()
 app = create_app(runtime)
 

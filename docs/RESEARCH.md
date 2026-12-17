@@ -33,6 +33,15 @@ Target platform: Windows 11 (x64, Python ≥ 3.11, Node.js ≥ 20), also CI-test
 - **Enforcement**: Excessive polling or bulk mass downloads trigger dynamic WAF IP blocks (up to 24 hours).
 - **Targeted queries & compression**: Query specific groups/objects (e.g. `GROUP=gps-ops`, `CATNR=25544` for ISS) with `gzip`/`brotli` compression enabled over HTTPS `celestrak.org` (handling 301 redirects).
 
+### Earth Imagery Providers (v0.2.1 — Verified Official Terms)
+
+| Provider | Free Tier & Terms (Personal / Non-Commercial) | Attribution / Limits | Decision |
+|---|---|---|---|
+| **Bundled Natural Earth II** (Cesium `Assets/Textures/NaturalEarthII`) | Public domain, bundled locally with CesiumJS (`1.130.0`), zero network/token required | No external requests; ~2 km/px max zoom | **Default (`offline`)** |
+| **Cesium ion Community Plan** (`cesium.com/pricing`) | Free for individual non-commercial personal projects, exploratory eval, and unfunded education | 10 GB storage, 15 GB/month streaming; requires user token in `.env` (`AZELIA_CESIUM_ION_TOKEN`), commercial/>$50K revenue requires paid plan | **Optional (`cesium-ion`)** |
+| **Sentinel-2 Cloudless** (`s2maps.eu` by EOX IT Services GmbH) | **CC-BY 4.0** open license (free for non-commercial & commercial with attribution) | Requires visible attribution (`Sentinel-2 cloudless - https://s2maps.eu by EOX IT Services GmbH`, Copernicus Sentinel data); WMTS/TMS | **Optional (`sentinel2`)** |
+| **NASA GIBS** (`gibs.earthdata.nasa.gov`) | Public domain (NASA EOSDIS), no API key required | `NASA Global Imagery Browse Services (GIBS)` credit; `BlueMarble_ShadedRelief_Bathymetry` up to level 8 | **Optional (`nasa-gibs`)** |
+
 ---
 
 ## 3. Phase 3 Research Only — OpenSky Network (Not Implemented in Phase 1)

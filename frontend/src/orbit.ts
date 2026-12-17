@@ -1,9 +1,29 @@
-export type Prediction = { prn: number; az: number; el: number; km: number };
+export type Prediction = {
+  prn: number;
+  az?: number;
+  el?: number;
+  km?: number;
+  xyz?: number[];
+};
+
+export type LeoSat = {
+  id: string;
+  norad: number;
+  name: string;
+  category: "iss" | "hubble" | "weather" | "starlink";
+  xyz: number[];
+  az?: number;
+  el?: number;
+  km?: number;
+};
+
 export type Pass = { rise: string; peak: string; set: string; el: number };
+
 export type Orbit = {
   source: string;
   observer?: { lat: number; lon: number; height: number | null };
   gps: Prediction[];
+  leo?: LeoSat[];
   iss?: Partial<Prediction> & { xyz: number[] };
   passes?: Pass[];
   at?: string;
@@ -21,15 +41,18 @@ export type Orbit = {
   }[];
   reconnects: number;
 };
+
 export const empty: Orbit = {
   source: "NONE",
   gps: [],
+  leo: [],
   status: "Connecting",
   mask: {},
   history: [],
   fresh: false,
   reconnects: 0,
 };
+
 export const angle = (v?: number | null) => (v == null ? "—" : v.toFixed(1) + "°");
 export const delta = (a: number, b: number) => ((a - b + 540) % 360) - 180;
 export const id = (n: number) =>

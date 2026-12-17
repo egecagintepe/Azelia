@@ -92,3 +92,35 @@ def test_cache_throttles_errors_and_keeps_last_good_data(tmp_path: Path, monkeyp
     rows, _, err = read()
     assert 4 in rows and err == "OSError"
     assert 4 in read()[0] and call.call_count == 2
+
+
+def test_offline_fixture_engine(tmp_path: Path, monkeypatch):
+    import shutil
+    import threading
+    import time
+
+    from azelia.orbital import Engine
+
+    cache = tmp_path / "cache"
+    cache.mkdir()
+    for name in ("gps", "iss", "leo", "starlink"):
+        shutil.copy(Path("tests/fixtures") / f"celestrak_{name}.json", cache / f"{name}.json")
+    monkeypatch.setenv("AZELIA_OFFLINE", "1")
+    monkeypatch.setenv("AZELIA_STARLINK_LIMIT", "10")
+    eng = Engine(cache)
+    eng.site = Position(lat=51.4779, lon=-0.0015, height=90)
+    t = threading.Thread(target=eng.run, daemon=True)
+    t.start()
+    try:
+        for _ in range(50):
+            if eng.result.get("gps") and eng.result.get("leo"):
+                break
+            time.sleep(0.1)
+        assert len(eng.result["gps"]) == 32
+        assert all("xyz" in g for g in eng.result["gps"])
+        cats = {x["category"] for x in eng.result["leo"]}
+        assert {"iss", "hubble", "weather", "starlink"} <= cats
+        assert len(eng.track_for("25544")) > 10
+    finally:
+        eng.stop.set()
+        t.join(2)

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { Mission, Gnss, Space, Diagnostics, Settings } from "./components/Pages";
+import { Gnss, Space, Diagnostics, Settings } from "./components/Pages";
+import { EarthView } from "./components/EarthView";
 import { empty, type Orbit, utc } from "./orbit";
 import { SessionControls } from "./components/SessionControls";
 import { StatusBar } from "./components/StatusBar";
@@ -241,18 +242,20 @@ export function App() {
           Personal observatory
         </footer>
       </aside>
-      <main>
-        <div className="heading">
-          <h1>{page}</h1>
-          <div className="observer">
-            Observer <b>{o.source}</b>{" "}
-            {o.observer &&
-              [o.observer.lat, o.observer.lon]
-                .map((v) => v.toFixed(s.privacy_mode ? 1 : 5))
-                .join(" / ")}{" "}
+      <main className={page === "Mission Control" ? "earth-main" : ""}>
+        {page !== "Mission Control" && (
+          <div className="heading">
+            <h1>{page}</h1>
+            <div className="observer">
+              Observer <b>{o.source}</b>{" "}
+              {o.observer &&
+                [o.observer.lat, o.observer.lon]
+                  .map((v) => v.toFixed(s.privacy_mode ? 1 : 5))
+                  .join(" / ")}{" "}
+            </div>
+            <b>{utc(s.time.pc_utc)} UTC</b>
           </div>
-          <b>{utc(s.time.pc_utc)} UTC</b>
-        </div>
+        )}
         <StatusBar
           snapshot={s}
           wsConnected={wsConnected}
@@ -266,7 +269,7 @@ export function App() {
             <button onClick={() => handleSwitchSource("serial")}>Return to hardware</button>
           </div>
         )}
-        {page === "Mission Control" && <Mission s={s} o={o} />}
+        {page === "Mission Control" && <EarthView s={s} o={o} />}
         {page === "GNSS" && <Gnss s={s} o={o} sessions={sessions} />}
         {page === "Space" && <Space o={o} />}
         {page === "Diagnostics" && <Diagnostics s={s} o={o} />}

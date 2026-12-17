@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import os
 import threading
 import time
 from collections.abc import AsyncIterator
@@ -64,6 +65,7 @@ class AzeliaRuntime:
         self,
         initial_source: DataSource | None = None,
         recordings_dir: Path | str = "recordings",
+        cache_dir: Path | str | None = None,
     ) -> None:
         self._lock = threading.RLock()
         badge = initial_source.badge if initial_source else DataSourceBadge.LOCAL_HARDWARE
@@ -73,7 +75,13 @@ class AzeliaRuntime:
         self._ws_clients: set[WebSocket] = set()
 
         self.observer = Observer(self.recorder.recordings_dir)
-        self.engine = Engine(self.recorder.recordings_dir)
+        if cache_dir is not None:
+            resolved_cache = Path(cache_dir)
+        elif Path(recordings_dir) == Path("recordings"):
+            resolved_cache = Path(os.environ.get("AZELIA_CACHE_DIR", "cache"))
+        else:
+            resolved_cache = self.recorder.recordings_dir / "cache"
+        self.engine = Engine(resolved_cache)
         self._transition = threading.Lock()
         self.mask: dict[str, list[int]] = {}
         self.connections = 0
@@ -274,11 +282,21 @@ def create_app(
 
     @app.get("/api/health")
     def health() -> dict[str, Any]:
+        with suppress(ImportError):
+            from dotenv import load_dotenv
+
+            load_dotenv()
+        provider = os.environ.get("AZELIA_IMAGERY_PROVIDER", "offline")
+        token = os.environ.get("AZELIA_CESIUM_ION_TOKEN", "")
+        imagery: dict[str, str] = {"provider": provider}
+        if provider == "cesium-ion" and token:
+            imagery["token"] = token
         return {
             "status": "ok",
             "version": __version__,
             "globe": (dist_dir / "cesium" / "Cesium.js").is_file()
             or (dist_dir.parent / "public" / "cesium" / "Cesium.js").is_file(),
+            "imagery": imagery,
         }
 
     @app.get("/api/state", response_model=TelemetrySnapshot)
@@ -318,9 +336,13 @@ def create_app(
             )
 
     @app.get("/api/tracks")
-    def tracks() -> dict[str, Any]:
+    def tracks(sat: str | None = None) -> dict[str, Any]:
         rt.engine.want_tracks = time.time() + 20
-        return rt.engine.paths
+        out = dict(rt.engine.paths)
+        if sat:
+            out["selected"] = rt.engine.track_for(sat)
+            out["selected_id"] = sat
+        return out
 
     @app.post("/api/replay/seek")
     def seek(req: Seek) -> dict[str, float]:

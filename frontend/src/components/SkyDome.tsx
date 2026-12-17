@@ -83,7 +83,14 @@ export function SkyDome({ s, o }: { s: TelemetrySnapshot; o: Orbit }) {
   const [tilt, tilting] = useState(false);
   const [probe, measure] = useState<number[]>();
   const obs = layers[0] ? s.satellites : [];
-  const ghosts = layers[1] && s.source_badge !== "REPLAY" ? o.gps.filter((p) => p.el >= 0) : [];
+  const ghosts =
+    layers[1] && s.source_badge !== "REPLAY"
+      ? o.gps.flatMap((p) =>
+          p.az != null && p.el != null && p.el >= 0
+            ? [{ prn: p.prn, az: p.az, el: p.el, km: p.km ?? 0 }]
+            : [],
+        )
+      : [];
   const points = [
     ...ghosts.map((p) => ({ ...p, ghost: true })),
     ...obs.flatMap((p) =>

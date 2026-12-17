@@ -181,7 +181,7 @@ export function Gnss({ s, o, sessions }: Props & { sessions: SessionSummary[] })
                         {angle(r?.azimuth)} / {angle(r?.elevation)}
                       </td>
                       <td>
-                        {g && r?.azimuth != null && r.elevation != null
+                        {g?.az != null && g.el != null && r?.azimuth != null && r.elevation != null
                           ? angle(delta(r.azimuth, g.az)) + " / " + angle(r.elevation - g.el)
                           : "—"}
                       </td>
@@ -193,7 +193,7 @@ export function Gnss({ s, o, sessions }: Props & { sessions: SessionSummary[] })
                             ? r.used
                               ? "Yes · used"
                               : "Yes"
-                            : g && g.el > 10
+                            : g?.el != null && g.el > 10
                               ? "No · possibly obstructed"
                               : "No"}
                       </td>

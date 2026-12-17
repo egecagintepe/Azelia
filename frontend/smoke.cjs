@@ -48,26 +48,50 @@ const fs = require("node:fs");
       "Settings",
     ]) {
       await page.getByRole("button", { name, exact: true }).click();
-      await page.getByRole("heading", { name, exact: true }).waitFor();
-      await page.waitForTimeout(name === "Space" ? 2000 : 400);
-      if (name === "Space") {
+      if (name !== "Mission Control") {
+        await page.getByRole("heading", { name, exact: true }).waitFor();
+      }
+      await page.waitForTimeout(name === "Mission Control" ? 3500 : name === "Space" ? 2000 : 400);
+      if (name === "Space" || name === "Mission Control") {
         if (globe) await page.locator(".cesium-viewer canvas").first().waitFor();
         else await page.locator("canvas[aria-label]").waitFor();
       }
       if (name === "GNSS")
         assert.match(await page.locator("main").innerText(), /Needs LOCAL HARDWARE/);
       assert.equal(await page.locator(".banner").count(), 1);
-      if (name === "Mission Control" && offline) {
-        await page.getByRole("button", { name: "G05 observed" }).click();
-        assert.match(await page.locator(".readout").innerText(), /115.0/);
-        await page.getByRole("button", { name: "Tilt view" }).click();
-        await page.getByRole("button", { name: "Top view" }).click();
-      }
       await page.screenshot({
         path: "docs/screenshots/" + name.replace(" ", "-") + ".png",
         fullPage: true,
       });
+      if (name === "Mission Control" && globe) {
+        await page.getByRole("button", { name: "Oblique", exact: true }).click();
+        await page.waitForTimeout(1500);
+        await page.screenshot({ path: "docs/screenshots/Mission-Control.png", fullPage: true });
+      }
       console.log(name);
+      if (name === "Mission Control" && globe) {
+        await page.getByRole("button", { name: "GPS View", exact: true }).click();
+        await page.waitForTimeout(1500);
+        await page.screenshot({ path: "docs/screenshots/Earth-View-GPS-Shell.png", fullPage: true });
+        console.log("Earth-View-GPS-Shell");
+
+        await page.getByRole("button", { name: "Focus ISS", exact: true }).click();
+        await page.waitForTimeout(1500);
+        await page.screenshot({ path: "docs/screenshots/Earth-View-ISS-Selected.png", fullPage: true });
+        console.log("Earth-View-ISS-Selected");
+
+        await page.getByRole("button", { name: "Descend · Sky Dome", exact: true }).click();
+        await page.waitForTimeout(1200);
+        await page.locator(".skydome-overlay").waitFor();
+        await page.screenshot({ path: "docs/screenshots/Earth-View-SkyDome-Descend.png", fullPage: true });
+        console.log("Earth-View-SkyDome-Descend");
+
+        await page
+          .locator(".skydome-overlay-bar")
+          .getByRole("button", { name: "Return to orbit", exact: true })
+          .click();
+        await page.waitForTimeout(800);
+      }
     }
     assert.equal(await page.locator(".cesium-viewer").count(), 0);
     assert.deepEqual(errors, []);
