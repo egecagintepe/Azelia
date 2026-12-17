@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { DataSourceBadge, SessionSummary } from "../types";
 
 interface Props {
@@ -25,6 +26,16 @@ export function SessionControls({
   onReplaySession,
   onSetReplaySpeed,
 }: Props) {
+  const [selectedSpeed, setSelectedSpeed] = useState<number>(replaySpeed || 1);
+  const activeSpeed = sourceBadge === "REPLAY" ? replaySpeed : selectedSpeed;
+
+  const handleSpeedClick = (spd: number) => {
+    setSelectedSpeed(spd);
+    if (sourceBadge === "REPLAY") {
+      onSetReplaySpeed(spd);
+    }
+  };
+
   return (
     <section className="panel">
       <div className="panel-header">
@@ -50,26 +61,24 @@ export function SessionControls({
           </button>
         )}
 
-        {sourceBadge === "REPLAY" && (
-          <div style={{ display: "flex", gap: "4px", alignItems: "center" }}>
-            <span style={{ fontSize: "11px", color: "var(--muted)" }}>Speed:</span>
-            {[1, 5, 20].map((spd) => (
-              <button
-                key={spd}
-                type="button"
-                className={replaySpeed === spd ? "active" : ""}
-                onClick={() => onSetReplaySpeed(spd)}
-              >
-                {spd}×
-              </button>
-            ))}
-            {replayProgress !== null && (
-              <span className="mono" style={{ fontSize: "11px", color: "var(--replay)" }}>
-                {(replayProgress * 100).toFixed(0)}%
-              </span>
-            )}
-          </div>
-        )}
+        <div style={{ display: "flex", gap: "4px", alignItems: "center" }}>
+          <span style={{ fontSize: "11px", color: "var(--muted)" }}>Speed:</span>
+          {[1, 5, 20].map((spd) => (
+            <button
+              key={spd}
+              type="button"
+              className={activeSpeed === spd ? "active" : ""}
+              onClick={() => handleSpeedClick(spd)}
+            >
+              {spd}×
+            </button>
+          ))}
+          {sourceBadge === "REPLAY" && replayProgress !== null && (
+            <span className="mono" style={{ fontSize: "11px", color: "var(--replay)" }}>
+              {(replayProgress * 100).toFixed(0)}%
+            </span>
+          )}
+        </div>
       </div>
 
       <div
@@ -100,8 +109,8 @@ export function SessionControls({
               <span className="mono">
                 {s.session_id} ({s.line_count} lines)
               </span>
-              <button type="button" onClick={() => onReplaySession(s.nmea_path, 1)}>
-                Replay 1×
+              <button type="button" onClick={() => onReplaySession(s.nmea_path, activeSpeed)}>
+                Replay {activeSpeed}×
               </button>
             </div>
           ))

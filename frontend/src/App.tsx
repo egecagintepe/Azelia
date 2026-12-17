@@ -73,9 +73,10 @@ export function App() {
 
   useEffect(() => {
     refreshMetadata();
-    const timer = setInterval(refreshMetadata, 5000);
+    const intervalMs = snapshot.recording ? 1500 : 5000;
+    const timer = setInterval(refreshMetadata, intervalMs);
     return () => clearInterval(timer);
-  }, [refreshMetadata]);
+  }, [refreshMetadata, snapshot.recording]);
 
   useEffect(() => {
     let ws: WebSocket | null = null;
