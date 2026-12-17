@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import math
+import os
 import threading
 import time
 from collections.abc import Callable
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, Literal
 
 from azelia.framing import StreamFramer, compute_nmea_checksum
 from azelia.models import ConnectionState, DataSourceBadge
@@ -37,13 +38,25 @@ def _format_lon(lon: float) -> tuple[str, str]:
     return f"{deg:03d}{mins:07.4f}", hemi
 
 
+TTFF_PROFILES: dict[str, float] = {
+    "cold": 27.0,
+    "warm": 15.0,
+    "hot": 1.5,
+}
+
+
 class SimulatorSource(DataSource):
     """Generates plausible 1 Hz GPS NMEA sentences for UI testing."""
 
-    def __init__(self) -> None:
+    def __init__(self, start_mode: Literal["cold", "warm", "hot"] | None = None) -> None:
         self.geometry: Callable[[], dict[str, Any]] = lambda: {}
         self._stop_event = threading.Event()
         self._thread: threading.Thread | None = None
+        mode = (start_mode or os.environ.get("AZELIA_SIM_START", "cold")).lower()
+        override = os.environ.get("AZELIA_SIM_TTFF_S")
+        self._ttff_s = (
+            float(override) if override is not None else TTFF_PROFILES.get(mode, 27.0)
+        )
 
     @property
     def badge(self) -> DataSourceBadge:
@@ -82,7 +95,9 @@ class SimulatorSource(DataSource):
             data = self.geometry()
             now = datetime.now(UTC)
             if data.get("site") and data.get("gps"):
-                block = sentences(data["site"], data["gps"], now, time.monotonic() - start)
+                block = sentences(
+                    data["site"], data["gps"], now, time.monotonic() - start, ttff_s=self._ttff_s
+                )
                 on_bytes(len(block))
                 for line in framer.feed(block):
                     on_line(line, now, time.monotonic())
@@ -91,10 +106,12 @@ class SimulatorSource(DataSource):
             self._stop_event.wait(1)
 
 
-def sentences(site: Position, rows: list[dict[str, Any]], now: datetime, elapsed: float) -> bytes:
+def sentences(
+    site: Position, rows: list[dict[str, Any]], now: datetime, elapsed: float, ttff_s: float = 8.0
+) -> bytes:
     visible = [r for r in rows if r["el"] >= 0]
     used = sorted((r for r in visible if r["el"] >= 10), key=lambda r: -r["el"])[:12]
-    fixed = elapsed >= 8 and len(used) >= 4
+    fixed = elapsed >= ttff_s and len(used) >= 4
     if not fixed:
         used = []
     lat, ns = _format_lat(site.lat)

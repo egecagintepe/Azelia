@@ -92,12 +92,27 @@ function reducedMotion(): boolean {
   return typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
+const CATEGORY_LABEL: Record<string, string> = {
+  iss: "Space station",
+  hubble: "Space telescope",
+  weather: "Weather satellite",
+  starlink: "Starlink",
+  gps: "GPS satellite",
+};
+
 function flyOblique(C: any, viewer: any, lon: number, lat: number, instant = false): void {
-  const destination = C.Cartesian3.fromDegrees(lon + 18, Math.max(-45, lat - 16), 11_500_000);
-  viewer.camera.flyTo({
-    destination,
-    duration: instant || reducedMotion() ? 0.05 : 1.1,
-  });
+  const destination = C.Cartesian3.fromDegrees(lon - 4, Math.max(-65, lat - 12), 2_200_000);
+  const orientation = {
+    heading: C.Math.toRadians(14),
+    pitch: C.Math.toRadians(-40),
+    roll: 0,
+  };
+  if (instant || reducedMotion()) {
+    viewer.camera.setView({ destination, orientation });
+    viewer.scene.requestRender();
+  } else {
+    viewer.camera.flyTo({ destination, orientation, duration: 1.1 });
+  }
 }
 
 export function EarthView({ s, o }: { s: TelemetrySnapshot; o: Orbit }) {
@@ -126,9 +141,9 @@ export function EarthView({ s, o }: { s: TelemetrySnapshot; o: Orbit }) {
   const [selected, setSelected] = useState<SelectedSat | null>(null);
   const [selectedTrack, setSelectedTrack] = useState<number[][]>([]);
   const [onboardDismissed, setOnboardDismissed] = useState(false);
-  const [obLat, setObLat] = useState("51.4779");
-  const [obLon, setObLon] = useState("-0.0015");
-  const [obHeight, setObHeight] = useState("90");
+  const [obLat, setObLat] = useState("");
+  const [obLon, setObLon] = useState("");
+  const [obHeight, setObHeight] = useState("");
   const [obNote, setObNote] = useState("");
 
   const observerRef = useRef(o.observer);
@@ -464,19 +479,30 @@ export function EarthView({ s, o }: { s: TelemetrySnapshot; o: Orbit }) {
 
   async function saveOnboardObserver() {
     setObNote("");
+    const latVal = Number(obLat);
+    const lonVal = Number(obLon);
+    const heightVal = obHeight.trim() === "" ? 0 : Number(obHeight);
+    if (!obLat.trim() || !Number.isFinite(latVal) || latVal < -90 || latVal > 90) {
+      setObNote("Latitude must be between -90 and 90.");
+      return;
+    }
+    if (!obLon.trim() || !Number.isFinite(lonVal) || lonVal < -180 || lonVal > 180) {
+      setObNote("Longitude must be between -180 and 180.");
+      return;
+    }
+    if (!Number.isFinite(heightVal) || heightVal < -1000 || heightVal > 100000) {
+      setObNote("Height must be between -1000 and 100000 m.");
+      return;
+    }
     const r = await fetch("/api/observer", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        lat: Number(obLat),
-        lon: Number(obLon),
-        height: Number(obHeight),
-      }),
+      body: JSON.stringify({ lat: latVal, lon: lonVal, height: heightVal }),
     });
     if (r.ok) {
       setOnboardDismissed(true);
     } else {
-      setObNote("Enter valid coordinates (lat -90..90, lon -180..180)");
+      setObNote("Unable to save observer coordinates.");
     }
   }
 
@@ -690,11 +716,11 @@ export function EarthView({ s, o }: { s: TelemetrySnapshot; o: Orbit }) {
               <span style={{ fontWeight: 600 }}>{activeSelected.name}</span>
               <SourceBadge label="Orbital calculation" tone="neutral" />
               <button className="q-icon-btn" onClick={() => setSelected(null)} aria-label="Close">
-                <X size={14} strokeWidth={1.75} />
+                <X size={16} strokeWidth={1.75} />
               </button>
             </div>
             <div className="pair">
-              Category <b>{activeSelected.category}</b>
+              Type <b>{CATEGORY_LABEL[activeSelected.category] ?? activeSelected.category}</b>
             </div>
             <div className="pair">
               Lat / Lon{" "}
@@ -737,16 +763,27 @@ export function EarthView({ s, o }: { s: TelemetrySnapshot; o: Orbit }) {
         <div className="q-observer-form" style={{ padding: "12px 0 0", borderTop: 0 }}>
           <label>
             <span>Latitude</span>
-            <input className="tnum" value={obLat} onChange={(e) => setObLat(e.target.value)} />
+            <input
+              className="tnum"
+              placeholder="e.g. 39.93"
+              value={obLat}
+              onChange={(e) => setObLat(e.target.value)}
+            />
           </label>
           <label>
             <span>Longitude</span>
-            <input className="tnum" value={obLon} onChange={(e) => setObLon(e.target.value)} />
+            <input
+              className="tnum"
+              placeholder="e.g. 32.86"
+              value={obLon}
+              onChange={(e) => setObLon(e.target.value)}
+            />
           </label>
           <label>
             <span>Height (m)</span>
             <input
               className="tnum"
+              placeholder="e.g. 850 (optional)"
               value={obHeight}
               onChange={(e) => setObHeight(e.target.value)}
             />

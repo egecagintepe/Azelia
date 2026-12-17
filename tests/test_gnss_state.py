@@ -2,9 +2,9 @@
 
 from pathlib import Path
 
-from azelia.framing import compute_nmea_checksum, frame_record
+from azelia.framing import StreamFramer, compute_nmea_checksum, frame_record
 from azelia.gnss import GnssStateMachine
-from azelia.models import ConnectionState
+from azelia.models import ConnectionState, DataSourceBadge
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -128,3 +128,20 @@ def test_satellite_with_azel_and_empty_snr_is_kept() -> None:
     assert sat.elevation == 45.0
     assert sat.azimuth == 120.0
     assert sat.snr is None
+
+
+def test_live_lines_per_s_and_no_data_state() -> None:
+    sm = GnssStateMachine(DataSourceBadge.LOCAL_HARDWARE)
+    sm.set_connection_state(ConnectionState.CONNECTED_NO_DATA, port="COM8", now_mono=10.0)
+    assert sm.snapshot(now_mono=14.0).connection_state == ConnectionState.CONNECTED_NO_DATA
+    assert sm.snapshot(now_mono=14.0).stats.lines_per_s == 0.0
+
+    framer = StreamFramer()
+    raw = (_nmea("GPGGA,120000.00,,,,,0,00,,,,,,,") + "\r\n").encode("ascii") * 5
+    for idx, line in enumerate(framer.feed(raw)):
+        sm.process_line(line, host_mono=15.0 + idx * 0.2)
+    snap = sm.snapshot(now_mono=16.0)
+    assert snap.stats.lines_per_s == 1.0
+    assert snap.connection_state == ConnectionState.NMEA_OK_NO_FIX
+    # After 5s window expires without new lines, rate drops back to 0.0
+    assert sm.snapshot(now_mono=22.0).stats.lines_per_s == 0.0

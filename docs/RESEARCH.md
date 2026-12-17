@@ -33,6 +33,12 @@ Target platform: Windows 11 (x64, Python ≥ 3.11, Node.js ≥ 20), also CI-test
 - **Enforcement**: Excessive polling or bulk mass downloads trigger dynamic WAF IP blocks (up to 24 hours).
 - **Targeted queries & compression**: Query specific groups/objects (e.g. `GROUP=gps-ops`, `CATNR=25544` for ISS) with `gzip`/`brotli` compression enabled over HTTPS `celestrak.org` (handling 301 redirects).
 
+### Receiver TTFF Reference (u-blox NEO-6M / NEO-6 Data Sheet, `GPS.G6-HW-09005`)
+- **Cold start:** ~27 s typical (no almanac, ephemeris, or approximate time/position).
+- **Warm start:** ~27 s standalone (~15 s with partial time/position; ~1–3 s aided).
+- **Hot start:** ~1 s typical (ephemeris, time, and position retained).
+- `SimulatorSource` defaults to `"cold"` (`27.0` s TTFF) so simulated runs do not set unrealistic expectations; `"warm"` (`15.0` s) and `"hot"` (`1.5` s) are selectable via `AZELIA_SIM_START`.
+
 ### Earth Imagery Providers (v0.2.1 — Verified Official Terms)
 
 | Provider | Free Tier & Terms (Personal / Non-Commercial) | Attribution / Limits | Decision |

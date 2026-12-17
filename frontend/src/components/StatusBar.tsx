@@ -36,6 +36,12 @@ function connLabel(
   if (state === "3D FIX") return { text: "3D fix", tone: "success" };
   if (state === "2D FIX") return { text: "2D fix", tone: "warning" };
   if (state === "NMEA OK / NO FIX") return { text: "No fix", tone: "warning" };
+  if (
+    state === "CONNECTED / NO DATA" ||
+    (snapshot.stats.lines_per_s === 0 && snapshot.stats.uptime_s > 3)
+  ) {
+    return { text: "Connected · No data", tone: "warning" };
+  }
   if (state === "DISCONNECTED") return { text: "Disconnected", tone: "error" };
   return { text: "Connected", tone: "neutral" };
 }

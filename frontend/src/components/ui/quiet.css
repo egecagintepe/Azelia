@@ -309,13 +309,19 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: 32px;
+  height: 32px;
+  padding: 0;
   border-radius: 50%;
-  border: 0;
+  border: 1px solid var(--hairline);
   background: var(--surface-secondary);
-  color: var(--ink-secondary);
+  color: var(--ink);
   cursor: pointer;
+  flex-shrink: 0;
+}
+.q-icon-btn:hover {
+  background: var(--accent-tint);
+  color: var(--accent);
 }
 .q-toast-viewport {
   position: fixed;

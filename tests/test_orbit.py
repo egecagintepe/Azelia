@@ -94,6 +94,14 @@ def test_cache_throttles_errors_and_keeps_last_good_data(tmp_path: Path, monkeyp
     assert 4 in read()[0] and call.call_count == 2
 
 
+def test_simulator_ttff_profiles():
+    from azelia.sources.simulator_source import SimulatorSource
+
+    assert SimulatorSource()._ttff_s == 27.0
+    assert SimulatorSource("warm")._ttff_s == 15.0
+    assert SimulatorSource("hot")._ttff_s == 1.5
+
+
 def test_offline_fixture_engine(tmp_path: Path, monkeypatch):
     import shutil
     import threading

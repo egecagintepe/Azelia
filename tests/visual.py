@@ -21,6 +21,7 @@ if not Path("frontend/dist/index.html").exists():
     raise RuntimeError("Build the frontend first")
 
 os.environ["AZELIA_OFFLINE"] = "1"
+os.environ.setdefault("AZELIA_SIM_TTFF_S", "2")
 tmp_dir = Path(tempfile.mkdtemp(prefix="azelia_visual_"))
 cache_dir = tmp_dir / "cache"
 cache_dir.mkdir(parents=True, exist_ok=True)

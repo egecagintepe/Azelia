@@ -40,17 +40,9 @@ const fs = require("node:fs");
     }
     fs.mkdirSync("docs/screenshots", { recursive: true });
     for (const theme of ["Light", "Dark", "OLED"]) {
-      await page.goto(url + "/design");
-      await page.getByRole("heading", { name: "Design system", exact: true }).waitFor();
-      await page.getByRole("tab", { name: theme, exact: true }).click();
-      await page.waitForTimeout(300);
-      await page.screenshot({
-        path: `docs/screenshots/quiet-gallery-${theme.toLowerCase()}.png`,
-        fullPage: true,
-      });
-
       await page.getByRole("button", { name: "Settings", exact: true }).click();
       await page.getByRole("heading", { name: "Settings", exact: true }).waitFor();
+      await page.getByRole("tab", { name: theme, exact: true }).click();
       await page.waitForTimeout(300);
       await page.screenshot({
         path: `docs/screenshots/quiet-settings-${theme.toLowerCase()}.png`,
@@ -67,6 +59,21 @@ const fs = require("node:fs");
         path: `docs/screenshots/quiet-mission-${theme.toLowerCase()}.png`,
         fullPage: true,
       });
+
+      if (theme === "Light" || theme === "Dark" || theme === "OLED") {
+        for (const pageName of ["GNSS", "Space", "Blackbox", "Diagnostics"]) {
+          await page.getByRole("button", { name: pageName, exact: true }).click();
+          await page.getByRole("heading", { name: pageName, exact: true }).waitFor();
+          await page.waitForTimeout(pageName === "Space" ? 2000 : 400);
+          if (pageName === "Space" && globe) {
+            await page.locator(".cesium-viewer canvas").first().waitFor();
+          }
+          await page.screenshot({
+            path: `docs/screenshots/quiet-${pageName.toLowerCase()}-${theme.toLowerCase()}.png`,
+            fullPage: true,
+          });
+        }
+      }
       console.log(`Quiet ${theme} captured`);
     }
     assert.equal(await page.locator(".q-toolbar-inline-notice").count(), 1);
