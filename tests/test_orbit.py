@@ -1,7 +1,6 @@
 from datetime import UTC, datetime
 from pathlib import Path
 
-import pytest
 from fastapi.testclient import TestClient
 
 from azelia.api import AzeliaRuntime, create_app
@@ -54,7 +53,9 @@ def test_simulated_pages():
 
 def test_skyfield_reference():
     # https://rhodesmill.org/skyfield/earth-satellites.html (Bluffton example)
-    api = pytest.importorskip("skyfield.api")
+    # Tolerance: <= 0.02 deg in az/el and <= 1 km in slant range vs Skyfield's published output.
+    from skyfield import api
+
     ts = api.load.timescale(builtin=True)
     sat = api.EarthSatellite(
         "1 25544U 98067A   14020.93268519  .00009878  00000-0  18200-3 0  5082",

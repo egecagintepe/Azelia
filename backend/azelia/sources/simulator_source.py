@@ -40,7 +40,7 @@ def _format_lon(lon: float) -> tuple[str, str]:
 class SimulatorSource(DataSource):
     """Generates plausible 1 Hz GPS NMEA sentences for UI testing."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         self.geometry: Callable[[], dict[str, Any]] = lambda: {}
         self._stop_event = threading.Event()
         self._thread: threading.Thread | None = None
@@ -72,7 +72,9 @@ class SimulatorSource(DataSource):
             self._thread.join(timeout=2.5)
             self._thread = None
 
-    def _run_loop(self, on_line: LineCallback, on_state: StateCallback, on_bytes: BytesCallback):
+    def _run_loop(
+        self, on_line: LineCallback, on_state: StateCallback, on_bytes: BytesCallback
+    ) -> None:
         on_state(ConnectionState.CONNECTED_NO_DATA, "SIM")
         framer = StreamFramer()
         start = time.monotonic()

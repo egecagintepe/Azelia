@@ -18,7 +18,7 @@ from azelia.sources import SimulatorSource
 if not Path("frontend/dist/index.html").exists():
     raise RuntimeError("Build the frontend first")
 runtime = AzeliaRuntime(SimulatorSource(), "recordings/smoke")
-runtime.engine.stop.set()
+runtime.start()
 app = create_app(runtime)
 
 
@@ -56,3 +56,4 @@ with socket.socket() as sock:
     finally:
         server.should_exit = True
         thread.join(5)
+        runtime.stop()

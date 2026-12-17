@@ -21,7 +21,7 @@ class Position(BaseModel, frozen=True):
     lon: float = Field(ge=-180, le=180)
     height: float = Field(ge=-1000, le=100000)
 
-    def display(self, private: bool):
+    def display(self, private: bool) -> dict[str, Any]:
         if private:
             return dict(lat=round(self.lat, 1), lon=round(self.lon, 1), height=None)
         return self.model_dump()
@@ -35,7 +35,7 @@ class Observer:
             self.manual = Position.model_validate_json(self.path.read_bytes())
         self.reset()
 
-    def save(self, p: Position | None):
+    def save(self, p: Position | None) -> None:
         if p:
             tmp = self.path.with_suffix(".tmp")
             tmp.write_text(p.model_dump_json(), encoding="utf8")
@@ -44,12 +44,12 @@ class Observer:
             self.path.unlink(missing_ok=True)
         self.manual = p
 
-    def reset(self):
+    def reset(self) -> None:
         self.last = 0.0
         self.count = 0
         self.hardware: Position | None = None
 
-    def observe(self, position: Position | None, now: float):
+    def observe(self, position: Position | None, now: float) -> None:
         if not position or now - self.last > 3:
             self.reset()
         if position and (not self.count or now - self.last >= 0.5):
@@ -63,7 +63,7 @@ class Observer:
         return ("MANUAL", self.manual) if self.manual else ("NONE", None)
 
 
-def angles(satellite: Any, site: Any, t: Any):
+def angles(satellite: Any, site: Any, t: Any) -> dict[str, float]:
     el, az, d = (satellite - site).at(t).altaz()
     return dict(
         az=round(float(az.degrees), 3) % 360,
@@ -72,11 +72,11 @@ def angles(satellite: Any, site: Any, t: Any):
     )
 
 
-def point(geo: Any):
+def point(geo: Any) -> list[float]:
     return [float(geo.longitude.degrees), float(geo.latitude.degrees), float(geo.elevation.m)]
 
 
-def passes(iss: Any, site: Any, t: Any):
+def passes(iss: Any, site: Any, t: Any) -> list[dict[str, Any]]:
     times, events = iss.find_events(site, t, t + 2, altitude_degrees=0.0)
     result = []
     current: dict[str, Any] = {}
@@ -95,19 +95,22 @@ def passes(iss: Any, site: Any, t: Any):
     return result[:5]
 
 
-def track(sat: Any, t: Any, minutes: int):
+def track(sat: Any, t: Any, minutes: int) -> list[list[float]]:
     import numpy as np
     from skyfield.api import wgs84
 
     path = wgs84.geographic_position_of(sat.at(t + np.linspace(0, minutes / 1440, 181)))
-    return (
+    rows: list[list[float]] = (
         np.column_stack((path.longitude.degrees, path.latitude.degrees, path.elevation.m))
         .round(5)
         .tolist()
     )
+    return rows
 
 
-def catalogue(root: Path, name: str, query: str, ts: Any, decoder: Any = None):
+def catalogue(
+    root: Path, name: str, query: str, ts: Any, decoder: Any = None
+) -> tuple[dict[int, Any], float | None, str | None]:
     if decoder is None:
         from skyfield.api import EarthSatellite
 
@@ -116,7 +119,7 @@ def catalogue(root: Path, name: str, query: str, ts: Any, decoder: Any = None):
     cache = root / f"{name}.json"
     attempt = root / f"{name}.attempt"
 
-    def parse(raw: bytes):
+    def parse(raw: bytes) -> dict[int, Any]:
         result = {}
         for record in json.loads(raw):
             if name == "gps":
@@ -168,7 +171,7 @@ class Engine:
         self.want_tracks = 0.0
         self.paths: dict[str, Any] = {}
 
-    def run(self):
+    def run(self) -> None:
         try:
             from skyfield.api import load, wgs84
         except ImportError:
@@ -199,7 +202,7 @@ class Engine:
                         row = angles(sat, site, t)
                         if all(math.isfinite(v) for v in row.values()):
                             rows.append(dict(prn=prn, **row))
-                station = None
+                station: dict[str, Any] | None = None
                 if iss is not None:
                     station = {"xyz": point(wgs84.geographic_position_of(iss.at(t)))}
                     if site is not None:

@@ -21,6 +21,12 @@ const fs = require("node:fs");
     await page.request.post(url + "/api/observer", {
       data: { lat: 51.4779, lon: -0.0015, height: 90 },
     });
+    for (let i = 0; i < 20; i++) {
+      const orbit = await (await page.request.get(url + "/api/orbit")).json();
+      const st = await (await page.request.get(url + "/api/state")).json();
+      if (orbit.gps.length && orbit.iss && st.fix.fix_type === "3D") break;
+      await page.waitForTimeout(500);
+    }
     const globe = (await (await page.request.get(url + "/api/health")).json()).globe;
     await page.goto(url);
     await page.locator(".banner").waitFor();

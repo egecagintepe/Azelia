@@ -183,7 +183,8 @@ export function Globe({ o }: { o: Orbit }) {
           GPS orbits
         </button>
       </div>
-      <div className="globe" ref={host}>
+      <div className="globe">
+        <div ref={host} style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} />
         {message && !viewer && <GridEarth o={o} center={center} move={move} track={paths.iss} />}
       </div>
       {message && <p>{message} · Drag the WGS84 grid to rotate.</p>}

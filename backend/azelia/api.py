@@ -80,7 +80,7 @@ class AzeliaRuntime:
         self.last_gsv = 0.0
         self.history: list[dict[str, Any]] = []
 
-    def active(self):
+    def active(self) -> tuple[str, Position | None]:
         sm = self.state_machine
         return self.observer.select(
             sm.source_badge == DataSourceBadge.LOCAL_HARDWARE
@@ -88,7 +88,7 @@ class AzeliaRuntime:
             time.monotonic(),
         )
 
-    def geometry(self):
+    def geometry(self) -> dict[str, Any]:
         data = self.engine.result
         if "site" in data and data["site"] != self.engine.site:
             old, new = data["site"], self.engine.site
@@ -106,26 +106,26 @@ class AzeliaRuntime:
             return dict(gps=[], status="Waiting for fresh predictions")
         return data
 
-    def start(self):
+    def start(self) -> None:
         self.engine.site = self.observer.manual
         if not self.engine.stop.is_set():
             threading.Thread(target=self.engine.run, daemon=True, name="azelia-orbits").start()
         if self._source:
             self._start_source(self._source)
 
-    def _start_source(self, source: DataSource):
+    def _start_source(self, source: DataSource) -> None:
         if isinstance(source, SimulatorSource):
             source.geometry = self.geometry
         source.start(self._on_line, self._on_state, self._on_bytes)
 
-    def stop(self):
+    def stop(self) -> None:
         self.engine.stop.set()
         with self._transition:
             if self._source:
                 self._source.stop()
             self.recorder.stop()
 
-    def switch_source(self, new_source: DataSource):
+    def switch_source(self, new_source: DataSource) -> None:
         with self._transition:
             # Reader callbacks take _lock. Never join a reader while holding it.
             if self._source:
@@ -286,7 +286,7 @@ def create_app(
         return rt.snapshot()
 
     @app.post("/api/observer")
-    def observer(p: Position | None = None):
+    def observer(p: Position | None = None) -> dict[str, bool]:
         with rt._lock:
             rt.observer.save(p)
             rt.engine.site = rt.active()[1]
@@ -299,7 +299,7 @@ def create_app(
         return {"saved": bool(p)}
 
     @app.get("/api/orbit")
-    def orbit():
+    def orbit() -> dict[str, Any]:
         with rt._lock:
             source, pos = rt.active()
             rt.engine.site = pos
@@ -318,12 +318,12 @@ def create_app(
             )
 
     @app.get("/api/tracks")
-    def tracks():
+    def tracks() -> dict[str, Any]:
         rt.engine.want_tracks = time.time() + 20
         return rt.engine.paths
 
     @app.post("/api/replay/seek")
-    def seek(req: Seek):
+    def seek(req: Seek) -> dict[str, float]:
         src = rt._source
         if not isinstance(src, ReplaySource) or rt.recorder.is_recording:
             raise HTTPException(409, "Requires idle replay")
