@@ -38,6 +38,7 @@ class SessionRecorder:
         self._active_session_id: str | None = None
         self._nmea_file: TextIO | None = None
         self._ts_file: TextIO | None = None
+        self._device_file: TextIO | None = None
         self._line_count = 0
 
     def _init_db(self) -> None:
@@ -73,9 +74,11 @@ class SessionRecorder:
         session_id = now.strftime("skynet_%Y%m%d_%H%M%S")
         nmea_path = self.recordings_dir / f"{session_id}.nmea"
         ts_path = self.recordings_dir / f"{session_id}.jsonl"
+        device_path = self.recordings_dir / f"{session_id}.device.jsonl"
 
         self._nmea_file = nmea_path.open("w", encoding="utf-8", newline="\n")
         self._ts_file = ts_path.open("w", encoding="utf-8", newline="\n")
+        self._device_file = device_path.open("w", encoding="utf-8", newline="\n")
         self._active_session_id = session_id
         self._line_count = 0
 
@@ -95,15 +98,23 @@ class SessionRecorder:
         if self._active_session_id is None or self._nmea_file is None or self._ts_file is None:
             return
 
-        self._nmea_file.write(framed.raw + "\n")
-        self._nmea_file.flush()
-
         ts_entry = {
             "host_utc": host_utc.isoformat(),
             "host_mono": host_mono,
             "kind": framed.kind,
             "raw": framed.raw,
         }
+
+        if framed.kind == "device":
+            if self._device_file is not None:
+                self._device_file.write(json.dumps(ts_entry) + "\n")
+                self._device_file.flush()
+            self._line_count += 1
+            return
+
+        self._nmea_file.write(framed.raw + "\n")
+        self._nmea_file.flush()
+
         self._ts_file.write(json.dumps(ts_entry) + "\n")
         self._ts_file.flush()
         self._line_count += 1
@@ -122,6 +133,9 @@ class SessionRecorder:
         if self._ts_file is not None:
             self._ts_file.close()
             self._ts_file = None
+        if self._device_file is not None:
+            self._device_file.close()
+            self._device_file = None
 
         with sqlite3.connect(self.db_path) as conn:
             conn.execute(
@@ -154,7 +168,9 @@ class SessionRecorder:
                 ended_utc=r[2],
                 source_badge=r[3],
                 nmea_path=r[4],
-                line_count=r[5],
+                line_count=(
+                    self._line_count if r[0] == self._active_session_id else r[5]
+                ),
             )
             for r in rows
         ]

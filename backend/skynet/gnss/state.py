@@ -122,6 +122,7 @@ class GnssStateMachine:
         self._last_date: datetime.date | None = None  # type: ignore[valid-type]
         self._gps_utc: datetime | None = None
         self._gps_offset_ms: float | None = None
+        self._last_host_utc: datetime | None = None
 
         # Satellite tracking: GSV multi-part assembly + GSA used PRNs
         self._gsv_pending: dict[str, dict[int, list[SatelliteInfo]]] = {}
@@ -174,6 +175,7 @@ class GnssStateMachine:
         """Process a single framed line and update the GNSS state machine."""
         now_utc = datetime.now(UTC) if host_utc is None else host_utc
         now_mono = time.monotonic() if host_mono is None else host_mono
+        self._last_host_utc = now_utc
         if self._start_mono is None:
             self._start_mono = now_mono
 
@@ -454,7 +456,12 @@ class GnssStateMachine:
         now_mono: float | None = None,
     ) -> TelemetrySnapshot:
         """Build an immutable TelemetrySnapshot for WebSocket broadcast or REST."""
-        utc_now = datetime.now(UTC) if now_utc is None else now_utc
+        if now_utc is not None:
+            utc_now = now_utc
+        elif self.source_badge == DataSourceBadge.REPLAY and self._last_host_utc is not None:
+            utc_now = self._last_host_utc
+        else:
+            utc_now = datetime.now(UTC)
         mono_now = time.monotonic() if now_mono is None else now_mono
 
         # Compute 5-second rolling rates

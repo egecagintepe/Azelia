@@ -17,7 +17,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from skynet import __version__
-from skynet.framing import FramedLine
+from skynet.framing import FramedLine, classify_line
 from skynet.gnss import GnssStateMachine
 from skynet.models import ConnectionState, DataSourceBadge, TelemetrySnapshot
 from skynet.recorder import SessionRecorder, export_satellites_csv, export_snapshot_json
@@ -213,8 +213,16 @@ def create_app(
 
     @app.post("/api/recording/start")
     def start_recording() -> dict[str, str]:
-        snap = rt.snapshot()
-        session_id = rt.recorder.start(snap.source_badge.value)
+        with rt._lock:
+            snap = rt.snapshot()
+            session_id = rt.recorder.start(snap.source_badge.value)
+            # Seed device channel with any [GENESIS]/[SCAN] boot lines already in buffer
+            for dev_line in snap.recent_device:
+                rt.recorder.record_line(
+                    classify_line(dev_line.raw),
+                    datetime.fromisoformat(dev_line.host_utc),
+                    dev_line.host_mono,
+                )
         return {"session_id": session_id}
 
     @app.post("/api/recording/stop")

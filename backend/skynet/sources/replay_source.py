@@ -68,26 +68,38 @@ class ReplaySource(DataSource):
             self._thread.join(timeout=2.5)
             self._thread = None
 
-    def _load_entries(self) -> list[tuple[FramedLine, float | None]]:
-        """Load lines and optional relative monotonic delays from sidecar .jsonl."""
+    def _load_entries(self) -> list[tuple[FramedLine, float | None, datetime | None]]:
+        """Load NMEA + device channel lines and recorded timestamps from sidecar files."""
         ts_sidecar = self.file_path.with_suffix(".jsonl")
-        if ts_sidecar.exists():
-            entries: list[tuple[FramedLine, float | None]] = []
-            prev_mono: float | None = None
-            for raw_json in ts_sidecar.read_text(encoding="utf-8", errors="replace").splitlines():
-                if not raw_json.strip():
+        dev_sidecar = self.file_path.with_suffix(".device.jsonl")
+
+        if ts_sidecar.exists() or dev_sidecar.exists():
+            raw_records: list[tuple[float, FramedLine, datetime | None]] = []
+            for sidecar in (ts_sidecar, dev_sidecar):
+                if not sidecar.exists():
                     continue
-                rec = json.loads(raw_json)
-                framed = classify_line(str(rec.get("raw", "")))
-                mono = rec.get("host_mono")
-                delay = (
-                    (float(mono) - prev_mono)
-                    if (prev_mono is not None and mono is not None)
-                    else 0.0
-                )
-                if mono is not None:
-                    prev_mono = float(mono)
-                entries.append((framed, max(0.0, delay)))
+                for raw_json in sidecar.read_text(encoding="utf-8", errors="replace").splitlines():
+                    if not raw_json.strip():
+                        continue
+                    rec = json.loads(raw_json)
+                    framed = classify_line(str(rec.get("raw", "")))
+                    mono = float(rec["host_mono"]) if rec.get("host_mono") is not None else 0.0
+                    utc_raw = rec.get("host_utc")
+                    rec_utc: datetime | None = None
+                    if isinstance(utc_raw, str) and utc_raw:
+                        try:
+                            rec_utc = datetime.fromisoformat(utc_raw)
+                        except ValueError:
+                            rec_utc = None
+                    raw_records.append((mono, framed, rec_utc))
+
+            raw_records.sort(key=lambda item: item[0])
+            entries: list[tuple[FramedLine, float | None, datetime | None]] = []
+            prev_mono: float | None = None
+            for mono, framed, rec_utc in raw_records:
+                delay = (mono - prev_mono) if prev_mono is not None else 0.0
+                prev_mono = mono
+                entries.append((framed, max(0.0, delay), rec_utc))
             return entries
 
         raw_lines = self.file_path.read_text(encoding="utf-8", errors="replace").splitlines()
@@ -96,9 +108,9 @@ class ReplaySource(DataSource):
             if not line.strip():
                 continue
             framed = classify_line(line)
-            # Standard 1 Hz pacing per GGA/RMC epoch when no timing sidecar exists
+            # Standard pacing when no timing sidecar exists
             delay = 0.12 if idx > 0 else 0.0
-            entries.append((framed, delay))
+            entries.append((framed, delay, None))
         return entries
 
     def _run_loop(
@@ -111,7 +123,7 @@ class ReplaySource(DataSource):
         while not self._stop_event.is_set():
             entries = self._load_entries()
             total = max(1, len(entries))
-            for idx, (framed, delay_s) in enumerate(entries):
+            for idx, (framed, delay_s, rec_utc) in enumerate(entries):
                 if self._stop_event.is_set():
                     break
                 if delay_s and delay_s > 0:
@@ -119,7 +131,7 @@ class ReplaySource(DataSource):
                     if self._stop_event.is_set():
                         break
                 on_bytes(len(framed.raw) + 2)
-                on_line(framed, datetime.now(UTC), time.monotonic())
+                on_line(framed, rec_utc or datetime.now(UTC), time.monotonic())
                 self._progress = round((idx + 1) / total, 3)
 
             if not self._loop:
