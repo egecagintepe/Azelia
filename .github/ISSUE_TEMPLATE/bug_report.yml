@@ -1,0 +1,30 @@
+name: Bug report
+description: Report a bug in Azelia (do not include real coordinates or raw recordings)
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: "Never paste real home coordinates, raw `.nmea` files, or `.env` tokens."
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Describe the issue and expected behaviour.
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Data source mode
+      options:
+        - Simulate (`azelia simulate`)
+        - Local hardware (`azelia run`)
+        - Replay (`azelia replay`)
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: OS & Python / Node versions
+      placeholder: "e.g. Windows 11, Python 3.11.9, Node 22"
