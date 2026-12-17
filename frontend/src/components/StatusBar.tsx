@@ -1,11 +1,12 @@
-import { SunMoon } from "lucide-react";
+import { ChevronDown, SunMoon } from "lucide-react";
 import type { ThemeChoice } from "../theme/theme";
 import type { PortDescriptor, TelemetrySnapshot } from "../types";
-import { Popover, SegmentedControl, SourceBadge, Switch } from "./ui/QuietUI";
+import { DropdownMenu, Popover, SegmentedControl, SourceBadge, Switch } from "./ui/QuietUI";
 
 interface Props {
   snapshot: TelemetrySnapshot;
   wsConnected: boolean;
+  hasObserver: boolean;
   ports: PortDescriptor[];
   onSwitchSource: (mode: "serial" | "simulator", port?: string) => void;
   onTogglePrivacy: (privacy: boolean) => void;
@@ -20,16 +21,21 @@ function sourceLabel(badge: string): { text: string; tone: "success" | "warning"
 }
 
 function connLabel(
-  state: string,
+  snapshot: TelemetrySnapshot,
   wsConnected: boolean,
+  hasObserver: boolean,
 ): {
   text: string;
   tone: "success" | "warning" | "error" | "neutral";
 } {
   if (!wsConnected) return { text: "Reconnecting", tone: "warning" };
+  if (snapshot.source_badge === "SIMULATED" && !hasObserver) {
+    return { text: "Simulator idle — no observer", tone: "warning" };
+  }
+  const state = snapshot.connection_state;
   if (state === "3D FIX") return { text: "3D fix", tone: "success" };
   if (state === "2D FIX") return { text: "2D fix", tone: "warning" };
-  if (state === "NO FIX") return { text: "No fix", tone: "warning" };
+  if (state === "NMEA OK / NO FIX") return { text: "No fix", tone: "warning" };
   if (state === "DISCONNECTED") return { text: "Disconnected", tone: "error" };
   return { text: "Connected", tone: "neutral" };
 }
@@ -37,6 +43,7 @@ function connLabel(
 export function StatusBar({
   snapshot,
   wsConnected,
+  hasObserver,
   ports,
   onSwitchSource,
   onTogglePrivacy,
@@ -44,8 +51,19 @@ export function StatusBar({
   onThemeChange,
 }: Props) {
   const src = sourceLabel(snapshot.source_badge);
-  const conn = connLabel(snapshot.connection_state, wsConnected);
+  const conn = connLabel(snapshot, wsConnected, hasObserver);
   const { stats } = snapshot;
+  const isNonLive = snapshot.source_badge === "SIMULATED" || snapshot.source_badge === "REPLAY";
+
+  const sourceMenuItems = [
+    { label: "Serial (Auto CH340)", onSelect: () => onSwitchSource("serial") },
+    ...ports.map((p) => ({
+      label: p.device,
+      detail: p.is_ch340 ? "CH340" : undefined,
+      onSelect: () => onSwitchSource("serial", p.device),
+    })),
+    { label: "Simulator", detail: "Simulated", onSelect: () => onSwitchSource("simulator") },
+  ];
 
   return (
     <header className="q-toolbar">
@@ -55,6 +73,18 @@ export function StatusBar({
         <span className="q-toolbar-meta tnum">
           {stats.port || "—"} · {stats.lines_per_s.toFixed(1)} lines/s
         </span>
+        {isNonLive && (
+          <span className="q-toolbar-inline-notice">
+            <span>Non-live stream</span>
+            <button
+              type="button"
+              className="q-inline-action"
+              onClick={() => onSwitchSource("serial")}
+            >
+              Return to hardware
+            </button>
+          </span>
+        )}
       </div>
 
       <div className="q-toolbar-group">
@@ -94,28 +124,15 @@ export function StatusBar({
           </Popover>
         )}
 
-        <select
-          className="q-select"
-          value=""
-          aria-label="Switch data source"
-          onChange={(e) => {
-            const val = e.target.value;
-            if (val === "simulator") onSwitchSource("simulator");
-            else if (val === "serial") onSwitchSource("serial");
-            else if (val.startsWith("serial:")) onSwitchSource("serial", val.slice(7));
-          }}
-        >
-          <option value="" disabled>
-            Switch source…
-          </option>
-          <option value="serial">Serial (Auto CH340)</option>
-          {ports.map((p) => (
-            <option key={p.device} value={`serial:${p.device}`}>
-              {p.device} {p.is_ch340 ? "(CH340)" : ""}
-            </option>
-          ))}
-          <option value="simulator">Simulator (Simulated)</option>
-        </select>
+        <DropdownMenu
+          items={sourceMenuItems}
+          trigger={
+            <button type="button" className="q-btn" aria-label="Switch data source">
+              <span>Source</span>
+              <ChevronDown size={14} strokeWidth={1.75} />
+            </button>
+          }
+        />
       </div>
     </header>
   );

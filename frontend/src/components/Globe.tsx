@@ -131,9 +131,12 @@ export function Globe({ o }: { o: Orbit }) {
         },
         label: {
           text: name,
-          font: "15px sans-serif",
-          pixelOffset: new C.Cartesian2(0, -20),
-          showBackground: true,
+          font: "500 13px Inter, sans-serif",
+          pixelOffset: new C.Cartesian2(0, -18),
+          style: C.LabelStyle.FILL_AND_OUTLINE,
+          outlineWidth: 3,
+          outlineColor: C.Color.fromCssColorString("rgba(0, 0, 0, 0.85)"),
+          showBackground: false,
         },
       });
       return entity;

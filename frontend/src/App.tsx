@@ -20,6 +20,7 @@ import { useTheme } from "./theme/theme";
 import { empty, type Orbit, utc } from "./orbit";
 import { SessionControls } from "./components/SessionControls";
 import { StatusBar } from "./components/StatusBar";
+import { Tooltip } from "./components/ui/QuietUI";
 import type { PortDescriptor, SessionSummary, TelemetrySnapshot } from "./types";
 
 const INITIAL_SNAPSHOT: TelemetrySnapshot = {
@@ -168,8 +169,6 @@ export function App() {
     });
   };
 
-  const isNonLive = snapshot.source_badge === "SIMULATED" || snapshot.source_badge === "REPLAY";
-
   const [page, setPage] = useState(() =>
     typeof window !== "undefined" && window.location.pathname === "/design"
       ? "Design"
@@ -212,6 +211,9 @@ export function App() {
     };
   }, []);
   const s = snapshot;
+  const showDesign =
+    Boolean((import.meta as unknown as { env?: { DEV?: boolean } }).env?.DEV) ||
+    (typeof window !== "undefined" && window.location.pathname === "/design");
   const navItems = [
     { id: "Mission Control", label: "Mission Control", icon: Globe, disabled: false },
     { id: "GNSS", label: "GNSS", icon: Satellite, disabled: false },
@@ -219,7 +221,7 @@ export function App() {
     { id: "Blackbox", label: "Blackbox", icon: Disc, disabled: false },
     { id: "Diagnostics", label: "Diagnostics", icon: Activity, disabled: false },
     { id: "Settings", label: "Settings", icon: SettingsIcon, disabled: false },
-    { id: "Design", label: "Design", icon: Palette, disabled: false },
+    ...(showDesign ? [{ id: "Design", label: "Design", icon: Palette, disabled: false }] : []),
     { id: "Air Traffic", label: "Air Traffic", icon: Plane, disabled: true },
   ];
   return (
@@ -231,18 +233,20 @@ export function App() {
               <Globe size={20} strokeWidth={1.75} />
               {!sidebarCollapsed && <span>Azelia</span>}
             </div>
-            <button
-              type="button"
-              className="q-icon-btn"
-              onClick={() => setSidebarCollapsed((v) => !v)}
-              aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-            >
-              {sidebarCollapsed ? (
-                <PanelLeftOpen size={15} strokeWidth={1.75} />
-              ) : (
-                <PanelLeftClose size={15} strokeWidth={1.75} />
-              )}
-            </button>
+            <Tooltip content={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}>
+              <button
+                type="button"
+                className="q-icon-btn"
+                onClick={() => setSidebarCollapsed((v) => !v)}
+                aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+              >
+                {sidebarCollapsed ? (
+                  <PanelLeftOpen size={15} strokeWidth={1.75} />
+                ) : (
+                  <PanelLeftClose size={15} strokeWidth={1.75} />
+                )}
+              </button>
+            </Tooltip>
           </div>
           {!sidebarCollapsed && <small className="q-sidebar-section">Observatory</small>}
           {navItems.map((item) => {
@@ -284,20 +288,13 @@ export function App() {
           <StatusBar
             snapshot={s}
             wsConnected={wsConnected}
+            hasObserver={Boolean(o.observer)}
             ports={ports}
             onSwitchSource={handleSwitchSource}
             onTogglePrivacy={handleTogglePrivacy}
             theme={theme}
             onThemeChange={setTheme}
           />
-          {isNonLive && (
-            <div className="banner q-notice">
-              <span>
-                {s.source_badge === "SIMULATED" ? "Simulated" : "Replay"} · Non-live stream
-              </span>
-              <button onClick={() => handleSwitchSource("serial")}>Return to hardware</button>
-            </div>
-          )}
           {page === "Mission Control" && <EarthView s={s} o={o} />}
           {page === "GNSS" && <Gnss s={s} o={o} sessions={sessions} />}
           {page === "Space" && <Space o={o} />}

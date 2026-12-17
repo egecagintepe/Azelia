@@ -5,7 +5,7 @@ import { angle, utc, type LeoSat, type Orbit } from "../orbit";
 import type { TelemetrySnapshot } from "../types";
 import { GridEarth } from "./GridEarth";
 import { SkyDome } from "./SkyDome";
-import { ProgressRing, SourceBadge } from "./ui/QuietUI";
+import { ProgressRing, SegmentedControl, Sheet, SourceBadge, Tooltip } from "./ui/QuietUI";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 declare global {
@@ -93,7 +93,7 @@ function reducedMotion(): boolean {
 }
 
 function flyOblique(C: any, viewer: any, lon: number, lat: number, instant = false): void {
-  const destination = C.Cartesian3.fromDegrees(lon + 25, Math.max(-35, lat - 20), 15_000_000);
+  const destination = C.Cartesian3.fromDegrees(lon + 18, Math.max(-45, lat - 16), 11_500_000);
   viewer.camera.flyTo({
     destination,
     duration: instant || reducedMotion() ? 0.05 : 1.1,
@@ -122,8 +122,14 @@ export function EarthView({ s, o }: { s: TelemetrySnapshot; o: Orbit }) {
   const [telemetryOpen, setTelemetryOpen] = useState(true);
   const [passOpen, setPassOpen] = useState(true);
   const [descended, setDescended] = useState(false);
+  const [cameraMode, setCameraMode] = useState<"oblique" | "global" | "gps" | "iss">("oblique");
   const [selected, setSelected] = useState<SelectedSat | null>(null);
   const [selectedTrack, setSelectedTrack] = useState<number[][]>([]);
+  const [onboardDismissed, setOnboardDismissed] = useState(false);
+  const [obLat, setObLat] = useState("51.4779");
+  const [obLon, setObLon] = useState("-0.0015");
+  const [obHeight, setObHeight] = useState("90");
+  const [obNote, setObNote] = useState("");
 
   const observerRef = useRef(o.observer);
   observerRef.current = o.observer;
@@ -148,6 +154,7 @@ export function EarthView({ s, o }: { s: TelemetrySnapshot; o: Orbit }) {
 
   const returnToOrbit = useCallback(() => {
     setDescended(false);
+    setCameraMode("oblique");
     const v = viewerRef.current;
     const obs = observerRef.current;
     if (v && !v.isDestroyed()) {
@@ -406,7 +413,19 @@ export function EarthView({ s, o }: { s: TelemetrySnapshot; o: Orbit }) {
     ? Math.max(0, Math.floor((Date.parse(nextPass.rise) - Date.now()) / 1000))
     : 0;
 
+  const flyGlobal = () => {
+    setCameraMode("global");
+    if (viewer && !viewer.isDestroyed()) {
+      const C = window.Cesium;
+      viewer.camera.flyTo({
+        destination: C.Cartesian3.fromDegrees((o.observer?.lon ?? 20) + 20, 15, 24_000_000),
+        duration: reducedMotion() ? 0 : 1.0,
+      });
+    }
+  };
+
   const zoomToGpsShell = () => {
+    setCameraMode("gps");
     setShowGps(true);
     if (viewer && !viewer.isDestroyed()) {
       const C = window.Cesium;
@@ -423,18 +442,45 @@ export function EarthView({ s, o }: { s: TelemetrySnapshot; o: Orbit }) {
 
   const selectIss = () => {
     const iss = o.leo?.find((x) => x.id === "25544");
-    if (iss) {
-      setShowLeo(true);
-      setSelected(iss);
-      if (viewer && !viewer.isDestroyed()) {
-        const C = window.Cesium;
-        viewer.camera.flyTo({
-          destination: C.Cartesian3.fromDegrees(iss.xyz[0], iss.xyz[1], 12_000_000),
-          duration: reducedMotion() ? 0 : 1.0,
-        });
-      }
+    if (!iss) return;
+    setCameraMode("iss");
+    setShowLeo(true);
+    setSelected(iss);
+    if (viewer && !viewer.isDestroyed()) {
+      const C = window.Cesium;
+      viewer.camera.flyTo({
+        destination: C.Cartesian3.fromDegrees(iss.xyz[0], iss.xyz[1], 12_000_000),
+        duration: reducedMotion() ? 0 : 1.0,
+      });
     }
   };
+
+  const onCameraChange = (mode: "oblique" | "global" | "gps" | "iss") => {
+    if (mode === "oblique") returnToOrbit();
+    else if (mode === "global") flyGlobal();
+    else if (mode === "gps") zoomToGpsShell();
+    else if (mode === "iss") selectIss();
+  };
+
+  async function saveOnboardObserver() {
+    setObNote("");
+    const r = await fetch("/api/observer", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        lat: Number(obLat),
+        lon: Number(obLon),
+        height: Number(obHeight),
+      }),
+    });
+    if (r.ok) {
+      setOnboardDismissed(true);
+    } else {
+      setObNote("Enter valid coordinates (lat -90..90, lon -180..180)");
+    }
+  }
+
+  const showOnboarding = !o.observer && o.status !== "Connecting" && !onboardDismissed;
 
   return (
     <div className="earth-stage">
@@ -466,18 +512,36 @@ export function EarthView({ s, o }: { s: TelemetrySnapshot; o: Orbit }) {
           </button>
         </div>
         <div className="earth-pill-group">
-          <button onClick={returnToOrbit}>Oblique</button>
-          <button onClick={zoomToGpsShell}>GPS view</button>
-          <button disabled={!o.iss} onClick={selectIss}>
-            Focus ISS
-          </button>
-          <button
-            className="accent"
-            disabled={!o.observer}
-            onClick={descended ? returnToOrbit : descendToSkyDome}
+          <SegmentedControl
+            ariaLabel="Camera view"
+            value={cameraMode}
+            onValueChange={onCameraChange}
+            options={[
+              { value: "oblique", label: "Oblique" },
+              { value: "global", label: "Global" },
+              { value: "gps", label: "GPS" },
+              { value: "iss", label: "ISS" },
+            ]}
+          />
+          <Tooltip
+            content={
+              !o.observer
+                ? "Set an observer location first to descend"
+                : descended
+                  ? "Return to 3D orbit view"
+                  : "Fly down to observer Sky Dome"
+            }
           >
-            {descended ? "Return to orbit" : "Descend · Sky Dome"}
-          </button>
+            <span>
+              <button
+                className="accent"
+                disabled={!o.observer}
+                onClick={descended ? returnToOrbit : descendToSkyDome}
+              >
+                {descended ? "Return to orbit" : "Descend"}
+              </button>
+            </span>
+          </Tooltip>
         </div>
       </div>
 
@@ -515,14 +579,21 @@ export function EarthView({ s, o }: { s: TelemetrySnapshot; o: Orbit }) {
                     ? 1
                     : s.fix.sats_used / Math.max(4, s.fix.sats_visible || 4)
                 }
+                complete={s.fix.fix_type === "3D"}
                 label={s.fix.fix_type}
               />
               <div className="pair-ring-meta">
                 <div>
-                  Satellites{" "}
-                  <b>
-                    {s.fix.sats_used} / {s.fix.sats_visible}
-                  </b>
+                  {!o.observer && s.source_badge === "SIMULATED" ? (
+                    <b>Simulator idle — no observer</b>
+                  ) : (
+                    <>
+                      Satellites{" "}
+                      <b>
+                        {s.fix.sats_used} / {s.fix.sats_visible}
+                      </b>
+                    </>
+                  )}
                 </div>
                 <div>
                   HDOP <b>{s.fix.hdop ?? "—"}</b> · TTFF{" "}
@@ -536,16 +607,14 @@ export function EarthView({ s, o }: { s: TelemetrySnapshot; o: Orbit }) {
             <div className="pair">
               Observer{" "}
               <b>
-                {o.source === "LOCAL HARDWARE"
-                  ? "Hardware"
-                  : o.source === "MANUAL"
-                    ? "Manual"
-                    : "None"}{" "}
                 {o.observer
-                  ? [o.observer.lat, o.observer.lon]
+                  ? `${o.source === "LOCAL HARDWARE" ? "Hardware" : "Manual"} ${[
+                      o.observer.lat,
+                      o.observer.lon,
+                    ]
                       .map((v) => v.toFixed(s.privacy_mode ? 1 : 4))
-                      .join(", ")
-                  : "—"}
+                      .join(", ")}`
+                  : "Not set"}
               </b>
             </div>
           </div>
@@ -652,6 +721,47 @@ export function EarthView({ s, o }: { s: TelemetrySnapshot; o: Orbit }) {
           </motion.div>
         )}
       </AnimatePresence>
+
+      {/* First-run / No-observer Onboarding Sheet */}
+      <Sheet
+        open={showOnboarding}
+        onOpenChange={(open) => {
+          if (!open) setOnboardDismissed(true);
+        }}
+        title="Set your observer location"
+      >
+        <p className="q-list-row-detail">
+          Enter a city-level position (for example, 39.93, 32.86 for Ankara). Coordinates stay on
+          this host; privacy mode rounds UI &amp; exports to ~11 km.
+        </p>
+        <div className="q-observer-form" style={{ padding: "12px 0 0", borderTop: 0 }}>
+          <label>
+            <span>Latitude</span>
+            <input className="tnum" value={obLat} onChange={(e) => setObLat(e.target.value)} />
+          </label>
+          <label>
+            <span>Longitude</span>
+            <input className="tnum" value={obLon} onChange={(e) => setObLon(e.target.value)} />
+          </label>
+          <label>
+            <span>Height (m)</span>
+            <input
+              className="tnum"
+              value={obHeight}
+              onChange={(e) => setObHeight(e.target.value)}
+            />
+          </label>
+          <div className="q-form-actions">
+            <button type="button" className="q-btn q-btn-primary" onClick={saveOnboardObserver}>
+              Save observer
+            </button>
+            <button type="button" className="q-btn" onClick={() => setOnboardDismissed(true)}>
+              Later
+            </button>
+            {obNote && <span className="q-form-note">{obNote}</span>}
+          </div>
+        </div>
+      </Sheet>
 
       {/* Descend Mode: Full Sky Dome Overlay */}
       {descended && (

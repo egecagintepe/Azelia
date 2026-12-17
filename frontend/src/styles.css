@@ -695,6 +695,7 @@ input {
 }
 .earth-drawer.left {
   left: 16px;
+  bottom: 52px;
 }
 .earth-drawer.right {
   right: 16px;
@@ -800,11 +801,12 @@ aside button.current {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 10px 16px;
+  gap: 10px;
+  padding: 8px 16px;
   background: var(--glass-fallback);
   border-bottom: 1px solid var(--hairline);
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  overflow-x: auto;
 }
 @supports (backdrop-filter: blur(20px)) {
   .q-toolbar {
@@ -815,8 +817,9 @@ aside button.current {
 .q-toolbar-group {
   display: flex;
   align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
+  gap: 8px;
+  flex-wrap: nowrap;
+  white-space: nowrap;
 }
 .q-toolbar-meta {
   font-size: var(--text-caption);
@@ -837,27 +840,25 @@ aside button.current {
   padding: 5px 10px;
   font-size: var(--text-footnote);
 }
-.q-notice {
-  display: flex;
+.q-toolbar-inline-notice {
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 8px 16px;
+  gap: 8px;
+  padding: 3px 8px 3px 10px;
+  border-radius: var(--radius-pill);
   background: var(--status-warning-tint);
   color: var(--status-warning);
-  border: 0;
-  border-bottom: 1px solid var(--hairline);
-  border-radius: 0;
-  font-size: var(--text-footnote);
+  font-size: var(--text-caption);
   font-weight: 500;
 }
-.q-notice button {
+.q-inline-action {
   background: var(--surface);
   color: var(--ink);
   border: 1px solid var(--hairline);
-  padding: 4px 10px;
-  font-size: var(--text-caption);
   border-radius: var(--radius-pill);
+  padding: 2px 9px;
+  font-size: var(--text-caption);
+  font-weight: 500;
 }
 .q-page {
   max-width: 920px;

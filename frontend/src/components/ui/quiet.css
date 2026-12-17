@@ -190,17 +190,42 @@
 }
 
 /* Progress Ring */
+.q-ring-wrap {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
 .q-ring {
   position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
 }
-.q-ring-label {
+.q-ring-icon {
   position: absolute;
-  font-size: 11px;
-  font-weight: 600;
+  display: inline-flex;
   color: var(--ink);
+}
+.q-ring-caption {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--ink-secondary);
+}
+.q-context-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 10px;
+  border-radius: 6px;
+  font-size: var(--text-callout);
+  cursor: pointer;
+  outline: none;
+}
+.q-menu-detail {
+  font-size: var(--text-caption);
+  color: var(--ink-tertiary);
 }
 
 /* Popover, Tooltip, Context Menu, Sheet, Toast */

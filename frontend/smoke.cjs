@@ -29,7 +29,7 @@ const fs = require("node:fs");
     }
     const globe = (await (await page.request.get(url + "/api/health")).json()).globe;
     await page.goto(url);
-    await page.locator(".banner").waitFor();
+    await page.locator(".q-toolbar-inline-notice").waitFor();
     await page.waitForTimeout(1100);
     const offline = !(await (await page.request.get(url + "/api/orbit")).json()).gps.length;
     if (offline) {
@@ -40,7 +40,7 @@ const fs = require("node:fs");
     }
     fs.mkdirSync("docs/screenshots", { recursive: true });
     for (const theme of ["Light", "Dark", "OLED"]) {
-      await page.getByRole("button", { name: "Design", exact: true }).click();
+      await page.goto(url + "/design");
       await page.getByRole("heading", { name: "Design system", exact: true }).waitFor();
       await page.getByRole("tab", { name: theme, exact: true }).click();
       await page.waitForTimeout(300);
@@ -60,7 +60,7 @@ const fs = require("node:fs");
       await page.getByRole("button", { name: "Mission Control", exact: true }).click();
       if (globe) {
         await page.locator(".cesium-viewer canvas").first().waitFor();
-        await page.getByRole("button", { name: "Oblique", exact: true }).click();
+        await page.getByRole("tab", { name: "Oblique", exact: true }).click();
       }
       await page.waitForTimeout(1500);
       await page.screenshot({
@@ -69,7 +69,7 @@ const fs = require("node:fs");
       });
       console.log(`Quiet ${theme} captured`);
     }
-    assert.equal(await page.locator(".banner").count(), 1);
+    assert.equal(await page.locator(".q-toolbar-inline-notice").count(), 1);
     await page.getByRole("button", { name: "Settings", exact: true }).click();
     assert.equal(await page.locator(".cesium-viewer").count(), 0);
     assert.deepEqual(errors, []);

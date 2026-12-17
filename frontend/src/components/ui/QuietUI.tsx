@@ -1,13 +1,14 @@
 import type { ReactNode } from "react";
 import * as ContextMenuPrimitive from "@radix-ui/react-context-menu";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
+import * as DropdownMenuPrimitive from "@radix-ui/react-dropdown-menu";
 import * as PopoverPrimitive from "@radix-ui/react-popover";
 import * as SliderPrimitive from "@radix-ui/react-slider";
 import * as SwitchPrimitive from "@radix-ui/react-switch";
 import * as TabsPrimitive from "@radix-ui/react-tabs";
 import * as ToastPrimitive from "@radix-ui/react-toast";
 import * as TooltipPrimitive from "@radix-ui/react-tooltip";
-import { ChevronRight, X } from "lucide-react";
+import { Check, ChevronRight, Radio, X } from "lucide-react";
 
 export function SourceBadge({
   label,
@@ -147,43 +148,78 @@ export function Slider({
 
 export function ProgressRing({
   progress,
-  size = 44,
+  size = 40,
   label,
+  complete,
 }: {
   progress: number;
   size?: number;
   label?: string;
+  complete?: boolean;
 }) {
   const clamped = Math.max(0, Math.min(1, progress));
   const stroke = 3.5;
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
   return (
-    <div className="q-ring" style={{ width: size, height: size }}>
-      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
-        <circle
-          cx={size / 2}
-          cy={size / 2}
-          r={r}
-          fill="none"
-          stroke="var(--hairline)"
-          strokeWidth={stroke}
-        />
-        <circle
-          cx={size / 2}
-          cy={size / 2}
-          r={r}
-          fill="none"
-          stroke="var(--accent)"
-          strokeWidth={stroke}
-          strokeLinecap="round"
-          strokeDasharray={c}
-          strokeDashoffset={c * (1 - clamped)}
-          transform={`rotate(-90 ${size / 2} ${size / 2})`}
-        />
-      </svg>
-      {label && <span className="q-ring-label tnum">{label}</span>}
+    <div className="q-ring-wrap">
+      <div className="q-ring" style={{ width: size, height: size }}>
+        <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
+          <circle
+            cx={size / 2}
+            cy={size / 2}
+            r={r}
+            fill="none"
+            stroke="var(--hairline)"
+            strokeWidth={stroke}
+          />
+          <circle
+            cx={size / 2}
+            cy={size / 2}
+            r={r}
+            fill="none"
+            stroke={complete ? "var(--status-success)" : "var(--accent)"}
+            strokeWidth={stroke}
+            strokeLinecap="round"
+            strokeDasharray={c}
+            strokeDashoffset={c * (1 - clamped)}
+            transform={`rotate(-90 ${size / 2} ${size / 2})`}
+          />
+        </svg>
+        <span className="q-ring-icon">
+          {complete ? <Check size={14} strokeWidth={2} /> : <Radio size={14} strokeWidth={1.75} />}
+        </span>
+      </div>
+      {label && <span className="q-ring-caption tnum">{label}</span>}
     </div>
+  );
+}
+
+export function DropdownMenu({
+  trigger,
+  items,
+}: {
+  trigger: ReactNode;
+  items: { label: string; detail?: string; onSelect: () => void }[];
+}) {
+  return (
+    <DropdownMenuPrimitive.Root>
+      <DropdownMenuPrimitive.Trigger asChild>{trigger}</DropdownMenuPrimitive.Trigger>
+      <DropdownMenuPrimitive.Portal>
+        <DropdownMenuPrimitive.Content className="q-context-menu" sideOffset={6} align="end">
+          {items.map((item) => (
+            <DropdownMenuPrimitive.Item
+              key={item.label}
+              className="q-context-item"
+              onSelect={item.onSelect}
+            >
+              <span>{item.label}</span>
+              {item.detail && <span className="q-menu-detail">{item.detail}</span>}
+            </DropdownMenuPrimitive.Item>
+          ))}
+        </DropdownMenuPrimitive.Content>
+      </DropdownMenuPrimitive.Portal>
+    </DropdownMenuPrimitive.Root>
   );
 }
 
