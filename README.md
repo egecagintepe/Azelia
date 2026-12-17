@@ -3,13 +3,15 @@
 Personal air & space observatory built around a real GPS receiver (`Arduino Mega 2560 + GY-GPS6MV2`).
 Named after **Az/El** (azimuth/elevation) — the sky dome is an az/el polar plot.
 
-## Orbital release candidate
+## Earth View & Quiet Design (v0.3.0)
 
 [Page guide, cache policy and verification](docs/ORBITAL.md) · [Design](docs/DESIGN.md) · [Attribution](docs/THIRD_PARTY.md)
 
-![Mission Control with synthetic receiver fixture and privacy enabled](docs/screenshots/Mission-Control.png)
+![Earth View in Dark mode with simulated receiver and privacy enabled](docs/screenshots/quiet-mission-dark.png)
+![Earth View in Light mode with simulated receiver and privacy enabled](docs/screenshots/quiet-mission-light.png)
+![GNSS Sky Dome and expected vs observed table](docs/screenshots/quiet-gnss-dark.png)
 
-After starting `azelia simulate`, open Settings and save an observer. First use needs internet access for the GP cache. Missing elements leave the simulated stream idle. Space uses local Natural Earth II imagery when the Cesium assets are installed.
+After starting `azelia simulate`, set a city-level observer in the onboarding sheet (or Settings). First use needs internet access for the `cache/` CelesTrak GP cache; Earth View uses bundled Natural Earth II imagery offline by default (optional HD providers configurable in `.env`).
 
 ## Honest Capabilities & Limits (Phase 1 — First Signal)
 
@@ -65,7 +67,8 @@ Set-Location ..
 
 - **Phase 0**: Research & tech decisions ([docs/RESEARCH.md](docs/RESEARCH.md)) — Done
 - **Phase 1 ("First Signal")**: Live serial, framing, GNSS state machine, Mission Control UI, recording/replay — Done
-- **Phase 2 ("Orbital")**: CelesTrak GP/TLE propagation (`skyfield`), ghost satellites, obstruction sky-mask heatmap, ISS passes — Release candidate, validation pending
+- **Phase 2 ("Orbital" — v0.2.0)**: CelesTrak GP/TLE propagation (`skyfield`), ghost satellites, obstruction sky-mask heatmap, ISS passes — Done & verified
+- **Phase 2.5 ("Earth View + Quiet" — v0.3.0)**: Full-screen Cesium Earth View, LEO/Starlink/GPS layers, Descend to Sky Dome, System/Light/Dark/OLED Quiet UI — Done
 - **Phase 3+**: OpenSky air traffic overlay, Time Lab — Planned
 
 ## License
