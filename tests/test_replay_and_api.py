@@ -153,7 +153,9 @@ def test_export_defaults_to_privacy_on_even_when_live_toggle_is_off(tmp_path: Pa
     app = create_app(runtime=runtime, frontend_dist=tmp_path / "no_dist")
 
     for idx, raw in enumerate(
-        (FIXTURES / "multipart_gsv_fix.nmea").read_text(encoding="utf-8").splitlines()
+        (FIXTURES / "synthetic_multipart_gsv_3dfix.nmea")
+        .read_text(encoding="utf-8")
+        .splitlines()
     ):
         runtime._on_line(classify_line(raw), datetime.now(UTC), 1.0 + idx)
 
