@@ -27,8 +27,18 @@ export function SessionControls({
   onSetReplaySpeed,
 }: Props) {
   const [selectedSpeed, setSelectedSpeed] = useState<number>(replaySpeed || 1);
+  const [seek, scrub] = useState<number | null>(null);
   const activeSpeed = sourceBadge === "REPLAY" ? replaySpeed : selectedSpeed;
 
+  async function jump() {
+    if (seek != null)
+      await fetch("/api/replay/seek", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ fraction: seek }),
+      });
+    scrub(null);
+  }
   const handleSpeedClick = (spd: number) => {
     setSelectedSpeed(spd);
     if (sourceBadge === "REPLAY") {
@@ -81,9 +91,24 @@ export function SessionControls({
         </div>
       </div>
 
+      {sourceBadge === "REPLAY" && (
+        <input
+          type="range"
+          min={0}
+          max={1}
+          step={0.001}
+          aria-label="Replay position"
+          disabled={recording}
+          value={seek ?? replayProgress ?? 0}
+          onChange={(e) => scrub(+e.target.value)}
+          onBlur={() => scrub(null)}
+          onPointerUp={jump}
+          onKeyUp={jump}
+        />
+      )}
       <div
         style={{
-          maxHeight: "120px",
+          maxHeight: "60vh",
           overflowY: "auto",
           display: "flex",
           flexDirection: "column",
@@ -107,9 +132,19 @@ export function SessionControls({
               }}
             >
               <span className="mono">
-                {s.session_id} ({s.line_count} lines)
+                {s.source_badge} · {s.session_id} ({s.line_count} lines)
+                <br />
+                {s.ended_utc
+                  ? Math.round((Date.parse(s.ended_utc) - Date.parse(s.started_utc)) / 1000) + " s"
+                  : "Open"}{" "}
+                · Max SV {s.max_sats ?? "—"} · Fix {s.fixed == null ? "—" : s.fixed ? "Yes" : "No"}{" "}
+                · TTFF {s.ttff ?? "—"} s
               </span>
-              <button type="button" onClick={() => onReplaySession(s.nmea_path, activeSpeed)}>
+              <button
+                type="button"
+                disabled={!s.ended_utc || recording}
+                onClick={() => onReplaySession(s.nmea_path, activeSpeed)}
+              >
                 Replay {activeSpeed}×
               </button>
             </div>

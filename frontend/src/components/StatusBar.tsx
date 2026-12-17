@@ -47,7 +47,6 @@ export function StatusBar({
   return (
     <header className="status-bar">
       <div className="status-group">
-        <span className="brand">AZELIA // MISSION CONTROL</span>
         <span className={sourceBadgeClass(source_badge)}>{source_badge}</span>
         <span className={connBadgeClass(connection_state)}>{connection_state}</span>
         {recording && <span className="badge badge-bad">● REC</span>}
